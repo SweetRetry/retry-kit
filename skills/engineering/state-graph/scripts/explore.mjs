@@ -100,6 +100,7 @@ function toDot({ nodes, edges }, describe, highlight, font, traceOnly) {
     else if (node.depth === 0) attrs.push('fillcolor="#E7E5E4"', "penwidth=2")
     lines.push(`  ${node.id} [${attrs.join(", ")}];`)
   }
+  let hasBackEdge = false
   for (const edge of edges) {
     if (!shown.has(edge.from) || !shown.has(edge.to)) continue
     const from = nodes.get(edge.from)
@@ -107,9 +108,14 @@ function toDot({ nodes, edges }, describe, highlight, font, traceOnly) {
     if (traceOnly && !pathEdges.has(`${edge.from}->${edge.to}`)) continue
     const attrs = [`label=${quote(edge.label)}`]
     if (pathEdges.has(`${edge.from}->${edge.to}`)) attrs.push('color="#DC2626"', 'fontcolor="#DC2626"', "penwidth=2")
-    else if (to.depth <= from.depth) attrs.push("style=dashed")
+    else if (to.depth <= from.depth) {
+      attrs.push("style=dashed")
+      hasBackEdge = true
+    }
     lines.push(`  ${from.id} -> ${to.id} [${attrs.join(", ")}];`)
   }
+  const legend = [pathEdges.size && "红线：最短出错路径", hasBackEdge && "虚线：回到离起点同样近或更近的快照"].filter(Boolean)
+  if (legend.length) lines.push(`  graph [label=${quote(legend.join("　"))}, labelloc=b, fontsize=11, fontcolor="#57534E"];`)
   lines.push("}")
   return lines.join("\n")
 }
