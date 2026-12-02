@@ -1,17 +1,9 @@
 #!/usr/bin/env node
 /**
  * 穷举模型的全部可达快照，输出 Graphviz 状态图与 JSON 报告。
- *
- * 用法：node <skill>/scripts/explore.mjs <模型文件.mjs> [--out <目录>] [--max <快照上限>] [--font <字体>]
+ * 模型文件的导出格式见 references/model-template.mjs。
  * 省略 --out 时写到模型文件所在目录。本机有 dot 命令时同时输出 PNG。
  * stdout 是 JSON 报告；存在违规、卡死或超出上限时退出码为 1。
- *
- * 模型文件导出（格式见 references/model-template.mjs）：
- *   init         初始快照，普通对象
- *   actions(s)   [[动作名, 下一个快照], ...]，每项是一个参与者的一个原子步骤
- *   check(s)     违反规矩时返回一句白话，否则返回 null
- *   describe(s)  快照的白话标签，换行用 \n
- *   done(s)      可选，合法终点返回 true，其余没有后继的快照记为卡死
  */
 
 import { execFileSync } from "node:child_process"
@@ -20,6 +12,7 @@ import { basename, dirname, extname, join, resolve } from "node:path"
 import { pathToFileURL } from "node:url"
 
 const FULL_GRAPH_LIMIT = 40
+const USAGE = "用法：node explore.mjs <模型文件.mjs> [--out <目录>] [--max <快照上限>] [--font <字体>]"
 
 function parseArgs(argv) {
   const args = { out: null, max: 5000, font: "PingFang SC", model: null }
@@ -31,7 +24,7 @@ function parseArgs(argv) {
     else args.model = flag
   }
   if (!args.model) {
-    console.error("用法：node explore.mjs <模型文件.mjs> [--out <目录>] [--max <快照上限>] [--font <字体>]")
+    console.error(USAGE)
     process.exit(2)
   }
   return args
