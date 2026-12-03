@@ -23,8 +23,11 @@
 
 ## Zod v4
 
-只写 v4 API。[scripts/check-zod.mjs](scripts/check-zod.mjs) 拦截能从源码文本判定的 v3 写法：`z.string().email()` 这类格式链、`.deepPartial()`、单参数 `z.record()`。以下需要类型信息，靠评审：
+只写 v4 API：
 
+- 格式校验用 `z.email()`、`z.iso.datetime()` 这类顶层函数，不用 `z.string().email()` 格式链。
+- `z.record()` 同时传 key 与 value 的 schema，key 不穷尽时用 `z.partialRecord()`。
+- 不用 `.deepPartial()` 方法。
 - 错误消息用 `error`，不用 `message`。
 - `.default()` 的值匹配 output 类型，需经过 transform 时用 `.prefault()`。
 - 环境变量解析用 `z.stringbool()` 与 `z.coerce.*`。
@@ -34,12 +37,18 @@
 `pnpm verify` 是唯一的全量验证入口，依次跑格式、lint、规则检查、Markdown、typecheck、test、build、knip。
 
 - 规则检查只放零判断余地的机械门禁，其余交给验收与评审，不写启发式正则。
-- 检查脚本放 `scripts/`，pre-commit 传 `--staged` 检查暂存内容，`pnpm verify` 检查全部已跟踪文件；`--no-verify` 跳过 hook 时由 CI 兜底。示范见 [scripts/](scripts/)，共用的文件读取在 `git-files.mjs`。
+- 会误报的信号（如复杂度）只用来给评审排阅读顺序，不阻断。
+- 现成 lint 规则能判定的不另写脚本，例如循环依赖。
+- 报错写明怎么改，只写禁止会让 Agent 换一种方式绕过。
+- 存量违规多时用棘轮：按文件记录现有数量，新增就失败，减少后锁定更低的基线。
+- 豁免只对一行生效，写明规则名与理由。
+- 每改一步只检查改动文件与受影响的测试，宣布完成前跑一次 `pnpm verify`；多个 Agent 并行时，全部结束后只跑一次。
+- 检查脚本放 `scripts/`，pre-commit 传 `--staged` 检查暂存内容，`pnpm verify` 检查全部已跟踪文件；`--no-verify` 跳过 hook 时由 CI 兜底。
 - 同一文件只由一个工具写入：oxfmt 先排版，markdownlint 只检查。
 
 ## 文件体积
 
-Agent 按文件整体读入与改写，单文件越大越占上下文、越容易改出遗漏。[scripts/check-file-size.mjs](scripts/check-file-size.mjs) 是示范实现，阈值与排除清单集中在脚本顶部。脚本里的 5000 token、500 行只是前端 TS 项目的起点，按语言与工程实测调整。
+Agent 按文件整体读入与改写，单文件越大越占上下文、越容易改出遗漏。5000 token、500 行是前端 TS 项目的起点，按语言与工程实测调整。
 
 - token 是硬上限，超出阻断提交；行数是软上限，超出只警告。
 - token 用离线 tokenizer（`gpt-tokenizer` 的 `o200k_base`）计数，不调用模型 API。
@@ -54,6 +63,9 @@ hook 是 `pnpm verify` 的前置子集，不替代 CI。
 | pre-commit | staged 文件跑 oxfmt 并重新入 stage，再跑 markdownlint、规则检查与文件体积检查 |
 | commit-msg | 英文 Conventional Commits |
 | pre-push | typecheck 与 test |
+
+- 先写后查：格式化完成并重新入 stage 后，其余检查再并行运行，否则检查的不是最终提交的内容。
+- pre-commit 只放秒级检查，慢的放 pre-push；提交一慢，`--no-verify` 就会成为习惯。
 
 ## CI
 

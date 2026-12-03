@@ -24,6 +24,13 @@ DESIGN.md          设计规范
 - 自管入口的应用（Hono、Node）以入口为 composition root，读取环境变量、装配资源、注册关停。
 - 同类装配在应用间复制，不提取公共启动函数。
 
+## 应用内的边界
+
+- 业务代码按产品领域归到 feature，看起来通用不是放进共享目录的理由；没有领域归属的代码才进共享目录。
+- 依赖单向：路由组合 feature，feature 使用共享代码。反向导入与循环依赖一律不允许。
+- feature 之间只导入需要的部件，不导入对方的页面。
+- 一层目录平铺到难以一眼找到目标时，按职责分子目录。
+
 ## 命名
 
 目录已表达领域时，文件名只写具体职责：`canvas-commands/generation-handlers.ts`，不写 `canvas-commands/canvas-command-generation-handlers.ts`。
@@ -32,8 +39,7 @@ DESIGN.md          设计规范
 
 | 内容 | 位置 |
 | --- | --- |
-| 全局取舍与偏离默认栈的理由 | `docs/architecture.md` |
-| 局部取舍 | 决策处的一行代码注释 |
+| 代码里看不出的取舍与偏离默认栈的理由 | `docs/architecture.md` |
 | 未定型的计划 | `docs/future/`，写明问题、候选方案与推进条件 |
 | 需要判断的工程规则 | `docs/rules/`，由评审把关 |
 | 系统说明与使用知识 | `docs/` |
