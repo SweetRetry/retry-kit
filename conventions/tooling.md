@@ -11,6 +11,9 @@
 | 构建编排 | Turborepo |
 | 平台 CLI | Cloudflare 用 void，Vercel 用 vercel CLI |
 | Lint | oxlint，界面规则经 `@shadcn/lint` 插件 |
+| 结构规则与检索 | ast-grep |
+| AST 脚本 | oxc-parser |
+| 类型感知 codemod | ts-morph |
 | 格式化 | oxfmt，含 Markdown |
 | 统一入口 | Vite+（`vp fmt`、`vp lint`、`vp test`），配置集中在 `vite.config.ts` |
 | Markdown 结构 | markdownlint-cli2，只补 oxfmt 管不到的规则 |
@@ -38,13 +41,25 @@
 
 - 规则检查只放零判断余地的机械门禁，其余交给验收与评审，不写启发式正则。
 - 会误报的信号（如复杂度）只用来给评审排阅读顺序，不阻断。
-- 现成 lint 规则能判定的不另写脚本，例如循环依赖。
 - 报错写明怎么改，只写禁止会让 Agent 换一种方式绕过。
 - 存量违规多时用棘轮：按文件记录现有数量，新增就失败，减少后锁定更低的基线。
 - 豁免只对一行生效，写明规则名与理由。
 - 每改一步只检查改动文件与受影响的测试，宣布完成前跑一次 `pnpm verify`；多个 Agent 并行时，全部结束后只跑一次。
 - 检查脚本放 `scripts/`，pre-commit 传 `--staged` 检查暂存内容，`pnpm verify` 检查全部已跟踪文件；`--no-verify` 跳过 hook 时由 CI 兜底。
 - 同一文件只由一个工具写入：oxfmt 先排版，markdownlint 只检查。
+
+## 规则与 codemod
+
+机械约束落在能表达它的最低一级，不越级：
+
+1. oxlint 现成规则（含 `@shadcn/lint`）能判定的直接开启，例如循环依赖。
+2. 单个语法形状的禁止或批量改写写成 ast-grep 规则，例如 Zod v3 的格式链。豁免用 `ast-grep-ignore` 并写明规则名。
+3. 需要跨节点计数或跨文件汇总的检查用 oxc-parser 写进 `scripts/`，例如棘轮基线与注释计数。
+4. 判定或改写依赖类型与符号引用时才用 ts-morph，例如跨文件重命名、移动导出、按参数类型改调用。
+
+- 查调用点与代码形状用 ast-grep，不用文本 grep 拼正则。
+- ts-morph 只写 codemod，不进 `pnpm verify`。它加载整个项目的类型，慢；自带的 JS 版 TypeScript 与 TS 7 原生 `tsc` 的类型结论可能不一致，跑完用项目 `tsc` 复核。
+- codemod 一次迁移全部调用方，与它产出的改动同一个 PR 提交，评审可以重跑。
 
 ## 文件体积
 
