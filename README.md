@@ -40,6 +40,8 @@ conventions/       技术选型与工程约定（不是 skill）
 - `video-edit`：把一批无序视频素材剪成一条成片，或按意见修改已有成片。
 - `image-reverse`：反推参考图为复刻 prompt 或可迁移的风格规则 JSON。
 - `sprite-motion`：用生图素材做游戏风动效短视频。
+- `design-reference`：从 Pinterest 采样一类视觉设计，两轮评级剔除低质，对比精选与平庸的手法，产出按文字、色彩、质感、构图、概念拆解的参考页。
+- `promotion-design`：设计促销物料与网站营销组件，按字与素材的组合关系、文字处理、配色、质感和概念逐层决策，输出带参数的 HTML/CSS 或分层画面描述。
 
 ### Research
 

@@ -1,0 +1,7 @@
+interface:
+  display_name: "Promotion Design"
+  short_description: "按组合关系、文字、配色、质感、概念逐层设计促销物料与营销组件"
+  default_prompt: "使用 $promotion-design 设计促销物料。先写定三层文案，选一种字与素材的组合关系，叠一到两种文字处理，配色、质感、概念各选一种，只让一个层面强烈，渲染后按检查项验收。"
+
+policy:
+  allow_implicit_invocation: false

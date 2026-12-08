@@ -1,0 +1,7 @@
+interface:
+  display_name: "Design Reference"
+  short_description: "从 Pinterest 采样一类视觉设计，对比精选与平庸，产出按维度拆解手法的参考页"
+  default_prompt: "使用 $design-reference 研究一类视觉设计。抓取样本，两轮评级剔除低质，对比精选与平庸的手法标签和图层组合，按文字、色彩、质感、构图、概念产出带参数和网页实现的参考页。"
+
+policy:
+  allow_implicit_invocation: false
