@@ -22,13 +22,13 @@
 | --- | --- | --- | --- |
 | 运行时 | TanStack Start + `voidPlugin()`，API 用 server route，与前端同一个 Worker | Node 24，Hono | Node 24，Hono |
 | 数据库 | `void/db`（D1），有需求时切到 Supabase PG（经 Hyperdrive） | Supabase PG | Supabase PG |
-| 队列 | `void/queues` | Vercel Queues（public beta） | Graphile Worker |
+| 队列 | `void/queues` | Vercel Queues（public beta） | pg-boss |
 | 文件 | `void/storage`（R2） | Vercel Blob | Supabase Storage，代码只写 S3 API |
 | 限流 | Rate Limiting binding | Vercel Firewall | `hono-rate-limiter` |
 | 日志 | `void/log` | Pino | Pino |
 | Redis | 不使用 | Upstash，必要时引入 | Upstash，必要时引入 |
 | AI | `void/ai` | AI SDK，经 Vercel AI Gateway | AI SDK |
-| 定时任务 | `crons/`（Void） | Vercel Cron | Graphile Worker crontab |
+| 定时任务 | `crons/`（Void） | Vercel Cron | pg-boss `schedule()` |
 | 邮件 | `void/email` | Resend | Resend |
 
 共用 Drizzle、Better Auth（应用要有账号时再加）与 Vitest。
@@ -45,15 +45,22 @@
 - 连 Supabase 时，常驻进程用 session pooler（5432）或 direct，无服务器环境用 transaction pooler（6543）并关闭预处理语句。
 - 集成测试缺少连接配置就跳过，不自行启动容器。
 
-## Graphile Worker
+## pg-boss
 
-- 选它是因为入队能和业务写入放在同一个事务里。
-- 完成的任务会被删除，需要历史时在任务内自己写表。
-- worker 是常驻进程，因为依赖 `LISTEN/NOTIFY`，不能走 transaction pooler。
+- 选它是因为入队能和业务写入放在同一个事务里，事务内传 `{ db: fromDrizzle(tx, sql) }`。
+- 触发器或非 Node 写入方用 SQL 直接 `INSERT` 进 `pgboss.job` 入队。
+- 每个 worker 进程只建一个 `PgBoss` 实例并只 `start()` 一次。
+- 默认轮询只用事务级锁，可以走 transaction pooler；开 `useListenNotify` 后监听连接必须用 session pooler 或 direct。
+- 需要低延迟的队列才开 `notify: true`。
+- 历史与审计靠队列的保留期（`deleteAfterSeconds`），不另建历史表。
+- 任务可能执行两次，handler 必须幂等。
 
 ## Redis
 
-默认不用。跨实例的高频缓存或限流计数、或任务吞吐超出 PostgreSQL 队列时才引入，并在 `docs/architecture.md` 写明原因。
+默认不用。只在以下情况引入，并在 `docs/architecture.md` 写明原因：
+
+- 跨实例的高频缓存或限流计数。
+- 队列负载已在拖慢业务库，表现为 pg-boss 的积压或 vacuum 告警持续出现、队列表死元组堆积、连接被 worker 占满。此时队列整体迁到 BullMQ，事务内入队改为 outbox，Redis 用固定计费或自建实例，不用按请求计费的 Upstash。
 
 ## 环境变量
 
