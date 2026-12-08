@@ -58,7 +58,8 @@
 4. 判定或改写依赖类型与符号引用时才用 ts-morph，例如跨文件重命名、移动导出、按参数类型改调用。
 
 - 查调用点与代码形状用 ast-grep，不用文本 grep 拼正则。
-- ts-morph 只写 codemod，不进 `pnpm verify`。它加载整个项目的类型，慢；自带的 JS 版 TypeScript 与 TS 7 原生 `tsc` 的类型结论可能不一致，跑完用项目 `tsc` 复核。
+- 只写不读按同一顺序拦。tsc `noUnusedLocals`、oxlint `no-unused-vars` 与 `no-unused-private-class-members` 管局部变量和私有字段，另开默认关闭的 `no-useless-assignment` 拦被覆盖的赋值；`const [, setX] = useState()` 这类形状写 ast-grep 规则。跨文件的类型属性用 ts-morph 按引用的 `isWriteAccess` 出报告，只排评审顺序，不阻断，因为序列化、落库与第三方库的读取不留引用。
+- ts-morph 只写 codemod 与报告，不进 `pnpm verify`。它加载整个项目的类型，慢；自带的是 JS 版 TypeScript 6，类型结论可能与 TS 7 原生 `tsc` 不一致，codemod 跑完用项目 `tsc` 复核。
 - codemod 一次迁移全部调用方，与它产出的改动同一个 PR 提交，评审可以重跑。
 
 ## 文件体积
