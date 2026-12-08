@@ -1,6 +1,6 @@
 # Retry Kit
 
-Retry 的个人工具箱：面向 Agent 的可复用 skill（AIGC 媒体类 skill 已拆到 [sweet-media-kit](https://github.com/SweetRetry/sweet-media-kit)）、个人设计语言，以及技术选型与工程约定。skill 放在 `skills/`，按职责领域分组；其余内容各占一个顶层目录。
+Retry 的个人工具箱：面向 Agent 的可复用 skill、个人设计语言，以及技术选型与工程约定。skill 放在 `skills/`，按职责领域分组；其余内容各占一个顶层目录。
 
 ## 目录
 
@@ -8,6 +8,7 @@ Retry 的个人工具箱：面向 Agent 的可复用 skill（AIGC 媒体类 skil
 skills/            Agent skill，按职责领域分组
   engineering/     代码质量审查
   learning/        对话中的术语学习
+  media/           AIGC 图片与视频创作
   research/        联网调研
   web-design/      界面设计、文案与原型
 design/            Retry 个人设计语言（不是 skill）
@@ -26,6 +27,18 @@ conventions/       技术选型与工程约定（不是 skill）
 ### Learning
 
 - `name-domain-terms`：用户用自己的话描述、逼近或误用专业名词时，主动说出术语、给出一句话定义与差别，之后沿用。
+
+### Media
+
+以下 skill 全部只能显式调用。修改 `image-prompt`、`video-prompt` 或 `fight-prompt` 前先读 [skills/media/prompt-skill-principles.md](skills/media/prompt-skill-principles.md)。
+
+- `film-pipeline`：按立项、故事、资产、镜头、生成装配、后期六个阶段推进 10 分钟以内 AIGC 短片或系列制作，R2V 参考生视频优先，后期用 FFmpeg 处理基础拼接、字卡与字幕。
+- `image-prompt`：按主体、构图、色彩光影、材质肌理、风格美学五层编写单张图片的生成或编辑 prompt。
+- `video-prompt`：按六层与模型可兑现的时间粒度编写单次生成、编辑或延长视频的 prompt，R2V 优先。
+- `fight-prompt`：编写冷热兵器、拳脚、机甲、超凡法术与巨物战的视频 prompt。
+- `video-edit`：把一批无序视频素材剪成一条成片，或按意见修改已有成片。
+- `image-reverse`：反推参考图为复刻 prompt 或可迁移的风格规则 JSON。
+- `sprite-motion`：用生图素材做游戏风动效短视频。
 
 ### Research
 

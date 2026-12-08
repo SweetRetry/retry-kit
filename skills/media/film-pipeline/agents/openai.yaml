@@ -1,0 +1,7 @@
+interface:
+  display_name: "Film Pipeline"
+  short_description: "按六阶段制作 10 分钟以内 AIGC 短片或系列（R2V 优先，含 FFmpeg 基础后期）"
+  default_prompt: "使用 $film-pipeline 按立项、故事、资产、镜头、生成装配、后期六个阶段推进短片制作，一律以 R2V 优先，每类决策只在所属阶段做出。"
+
+policy:
+  allow_implicit_invocation: false

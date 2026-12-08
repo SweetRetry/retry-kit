@@ -1,0 +1,7 @@
+interface:
+  display_name: "Image Prompt"
+  short_description: "按主体、构图、色彩光影、材质、风格五层编写结构化图片 prompt"
+  default_prompt: "使用 $image-prompt 先锁媒介与第一视觉焦点，只补会推偏的层，按五层结构把需求和参考整理成可直接使用的图片生成或编辑 prompt。"
+
+policy:
+  allow_implicit_invocation: false

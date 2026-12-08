@@ -1,0 +1,7 @@
+interface:
+  display_name: "Fight Prompt"
+  short_description: "编写冷热兵器、拳脚、机甲与超凡战斗的视频生成 prompt（R2V 优先，按模型粒度成稿）"
+  default_prompt: "使用 $fight-prompt 结合当前素材与目标入口，先在草稿里设计戏眼、攻防与节奏弧线，再按视频模型能兑现的粒度写出可粘贴 prompt：R2V 优先、因果同框、疏密快切、武器技能特效与高潮表现力兼备。"
+
+policy:
+  allow_implicit_invocation: false
