@@ -1,0 +1,162 @@
+<!doctype html>
+<!--
+  品牌切片模板（Brand Specimen）。复制为 index.html 后，只修改 <style id="brand-styles"> 与 <main> 里的品牌押注 section。
+
+  结构：
+  - 每个 section[data-brand-bet] 代表一套完整的品牌押注，id 唯一，data-label 显示在底部切换栏。
+  - 2 个以上押注时底部居中生成悬浮切换栏，数字键 1 到 9 可快速切换；当前选中写入 URL hash，刷新保持。
+  - 收敛到只剩 1 个定案时切换栏自动移除。
+  - 每个押注内部包含两块：
+    1. [data-band="expressive"] 表达面：完整释放品牌的视觉签名、背景光效/材质、主标题排版与主入口。
+    2. [data-band="workspace"] 工作面：同一品牌收束后的高频应用切片（顶栏、筛选/输入、卡片或列表、控件交互态与状态反馈）。
+-->
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Brand Specimen</title>
+    <style>
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+      }
+
+      html,
+      body {
+        margin: 0;
+        min-height: 100%;
+        -webkit-font-smoothing: antialiased;
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      }
+
+      [data-brand-bet][hidden] {
+        display: none;
+      }
+
+      .bet-shell {
+        min-height: 100svh;
+        padding-bottom: 96px;
+      }
+
+      #bet-nav {
+        position: fixed;
+        bottom: 20px;
+        left: 50%;
+        transform: translateX(-50%);
+        z-index: 50;
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        padding: 5px;
+        border-radius: 999px;
+        background: rgba(18, 18, 20, 0.82);
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        backdrop-filter: blur(14px);
+        -webkit-backdrop-filter: blur(14px);
+        box-shadow: 0 12px 32px rgba(0, 0, 0, 0.28);
+      }
+
+      #bet-nav button {
+        appearance: none;
+        border: 0;
+        background: transparent;
+        color: rgba(255, 255, 255, 0.72);
+        font: 500 13px/1 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        padding: 8px 16px;
+        border-radius: 999px;
+        cursor: pointer;
+        transition: background-color 150ms ease-out, color 150ms ease-out;
+        white-space: nowrap;
+      }
+
+      #bet-nav button:hover {
+        color: #fff;
+      }
+
+      #bet-nav button[aria-selected="true"] {
+        background: #fff;
+        color: #111;
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        *,
+        *::before,
+        *::after {
+          animation-duration: 0.01ms !important;
+          animation-iteration-count: 1 !important;
+          transition-duration: 0.01ms !important;
+          scroll-behavior: auto !important;
+        }
+      }
+    </style>
+
+    <style id="brand-styles">
+      /* 在此按押注作用域（如 #bet-a / #bet-b / #bet-c）编写各自完整的 CSS 变量、光效、材质与控件样式。 */
+    </style>
+  </head>
+  <body>
+    <main>
+      <section id="bet-a" data-brand-bet data-label="方向 A" class="bet-shell">
+        <div data-band="expressive"></div>
+        <div data-band="workspace"></div>
+      </section>
+
+      <section id="bet-b" data-brand-bet data-label="方向 B" class="bet-shell" hidden>
+        <div data-band="expressive"></div>
+        <div data-band="workspace"></div>
+      </section>
+    </main>
+
+    <nav id="bet-nav" role="tablist" aria-label="Brand Directions"></nav>
+
+    <script>
+      const bets = [...document.querySelectorAll("[data-brand-bet]")];
+      const nav = document.querySelector("#bet-nav");
+
+      if (bets.length < 2) {
+        nav.remove();
+        bets.forEach((el) => {
+          el.hidden = false;
+          el.style.paddingBottom = "48px";
+        });
+      } else {
+        const tabs = bets.map((bet, index) => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.setAttribute("role", "tab");
+          btn.setAttribute("aria-controls", bet.id);
+          btn.textContent = bet.dataset.label || `方向 ${index + 1}`;
+          btn.title = `按 ${index + 1} 切换`;
+          btn.addEventListener("click", () => select(bet.id));
+          bet.setAttribute("role", "tabpanel");
+          nav.append(btn);
+          return btn;
+        });
+
+        function select(id) {
+          bets.forEach((bet, index) => {
+            const active = bet.id === id;
+            bet.hidden = !active;
+            tabs[index].setAttribute("aria-selected", String(active));
+          });
+          history.replaceState(null, "", `#${id}`);
+          window.scrollTo(0, 0);
+        }
+
+        const initial = location.hash.slice(1);
+        const found = bets.find((bet) => bet.id === initial);
+        select(found ? found.id : bets[0].id);
+
+        window.addEventListener("keydown", (event) => {
+          if (event.metaKey || event.ctrlKey || event.altKey) return;
+          if (event.target.closest?.("input, textarea, select, [contenteditable]")) return;
+          const num = Number(event.key);
+          if (num >= 1 && num <= bets.length) {
+            select(bets[num - 1].id);
+          }
+        });
+      }
+    </script>
+  </body>
+</html>

@@ -1,0 +1,4 @@
+interface:
+  display_name: "Brand System"
+  short_description: "从品牌内核全维度定义 Web 应用视觉与体验系统，用活样本选型并沉淀为 DESIGN.md 与 Token"
+  default_prompt: "使用 $brand-system 从品牌内核出发，为当前项目推演并验证完整的视觉与体验方向，通过可渲染品牌切片定案后，沉淀为精简 DESIGN.md 与可执行样式 Token。"
