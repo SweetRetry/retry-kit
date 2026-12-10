@@ -2,3 +2,6 @@ interface:
   display_name: "SaaS UX Writing"
   short_description: "结合代码行为与产品形态编写或改写 SaaS 界面文案，统一术语并去除 AI 腔、营销套话与翻译腔"
   default_prompt: "使用 $sass-ux-writing 审查并改写当前 SaaS 界面的文案：先核对代码行为、产品形态与核心术语，删去零增量废话，补齐高风险操作后果，用平实具体的原生表达重写，不确定的先问我。"
+
+policy:
+  allow_implicit_invocation: true
