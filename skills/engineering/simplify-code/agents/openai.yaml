@@ -1,7 +1,7 @@
 interface:
   display_name: "Simplify Code"
-  short_description: "从行为推出理想形状，删除前后端代码中的偶然复杂度"
-  default_prompt: "使用 $simplify-code 审查我指定的代码范围，推出理想形状并与现状对照，按杠杆给出保持行为不变的简化步骤。"
+  short_description: "脚本量读数，先审流程设计再审代码设计，删除不改变行为的复杂度"
+  default_prompt: "使用 $simplify-code 审查我指定的代码范围，先跑脚本量出读数，从契约推出流程，再拿代码对照流程，给出逐步可验证的简化步骤。"
 
 policy:
   allow_implicit_invocation: false
