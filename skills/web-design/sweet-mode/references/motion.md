@@ -19,7 +19,7 @@
 
 - **原地变形优于卸载重绘（Morph over Swap）**：同一控件在两态间切换时，保持视觉主体连贯形变。例如菜单线条转叉、复制切勾号、搜索图标展为输入框、Tab 共享 `layoutId` 滑块、按钮原地承接加载与完成态。
 - **物理隐喻贴合语义**：动作来自对象的物理意义而非炫技。例如开关推拉微形变、铃铛静音轻晃、勾选沿路径描边配删除线、变化数值只滚变化位并配 `tabular-nums`。
-- **触点节奏（压 → 切 → 落）**：按压瞬给极轻阻尼反馈，主状态果断到位，落点取临界阻尼（`bounce: 0`）或极微收束，不反复晃荡。
+- **触点节奏（压 → 切 → 落）**：按压瞬给即时反馈，主状态果断到位，落点收敛不阻断连续输入。
 - **按复杂度选原语**：按压与轻位移用纯 CSS `transform` 与 `opacity`。图标形变、路径描边与环形进度用 SVG 路径与 `stroke-dashoffset`。共享指示器、展开形变与拖拽回弹用 Motion `layout`、`layoutId` 与 spring。
 
 ## 3. 时长与缓动
@@ -42,7 +42,7 @@
 - 缩放入场从 `scale(0.95)` 加 `opacity: 0` 起步，不从 `scale(0)` 起步。
 - 按压用 `motion-safe:active:scale-95`（或组件库统一的轻位移按压态），只作用于指针按压。
 - Popover 与下拉菜单从触发控件方向展开（`origin-(--transform-origin)` 或 `origin-(--radix-*-content-transform-origin)`）。居中弹窗以视口中心为锚点。
-- Spring 不做弹跳晃荡。`duration + bounce` 与 `stiffness + damping + mass` 二选一。
+- Spring 参数（阻尼与回弹）按项目动效性格统一，高频操作保持收敛不阻断输入。`duration + bounce` 与 `stiffness + damping + mass` 二选一。
 - 布局变化用 `layout` 或 `layoutId`，不逐帧更新 React 状态。
 
 ## 5. 性能与可访问性

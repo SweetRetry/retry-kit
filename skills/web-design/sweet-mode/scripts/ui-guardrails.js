@@ -1,12 +1,10 @@
 /**
- * 只扫描“无判断余地”的 UI 禁令，规则名前缀对应 reference 文件：
+ * 只扫描“无判断余地”的工程与 Token 守门禁令，规则名前缀对应 reference 文件：
  * - hierarchy：Card 嵌套 Card
  * - interaction：非交互标签裸挂 onClick、正数 tabIndex
- * - layout：横向 <Separator /> 分区
  * - motion：transition-all、布局属性过渡、ease-in、motion 从 scale: 0 入场
- * - surface：z-index 任意值与越出阶梯、硬编码色值、Tailwind 原生色板、调用点阴影、
- *   彩色渐变与渐变文字、大半径模糊光晕、静态文字的透明度
- * - typography：任意字号、任意字体族、阶梯外字重
+ * - surface：z-index 任意值与越出阶梯、硬编码色值、Tailwind 原生色板、静态文字的透明度
+ * - typography：任意字号、任意字体族、任意数值字重
  *
  * 组件库（packages/ui、shadcn 的 components/ui）不扫描：其中的过渡与尺寸多是组件机制，
  * 外观按 SKILL.md 的基线表人工核对。
@@ -23,6 +21,9 @@
 import { execFileSync } from "node:child_process"
 import { readFileSync } from "node:fs"
 import { join, resolve } from "node:path"
+import { fileURLToPath } from "node:url"
+
+const SELF_PATH = resolve(fileURLToPath(import.meta.url))
 
 const SOURCE_FILE = /\.(?:[cm]?[jt]sx?|css|scss|vue|svelte|astro|html|mdx)$/
 // 组件库、第三方、构建产物、测试夹具与 agent skill（含本脚本的副本）不属于调用点代码
@@ -36,9 +37,6 @@ const LAYOUT_PROPERTY = `${L}(?:top|left|right|bottom|inset|(?:margin|padding)(?
 const COLOR_LITERAL = "(?:#[0-9a-fA-F]{3,8}(?![\\w])|(?<![a-z])(?:rgba?|hsla?|oklch|oklab|lab|lch|hwb|color)\\()"
 const COLOR_UTILITY =
   "(?:bg|text|border(?:-[xytrblse])?|ring(?:-offset)?|outline|divide|fill|stroke|from|via|to|placeholder|caret|accent|decoration|shadow|inset-shadow|inset-ring|drop-shadow)"
-// 语义强调色与前景色作为渐变色标即为装饰渐变
-const GRADIENT_ACCENT_STOP =
-  "(?:primary|secondary|accent|destructive|foreground|ring|border|input|success|warning|info|brand|chart-\\d+|[a-z]+-foreground)"
 const PALETTE =
   "(?:(?:slate|gray|zinc|neutral|stone|mauve|olive|mist|taupe|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose)-(?:50|[1-9]00|950)|white|black)"
 
@@ -103,20 +101,6 @@ const CHECKS = [
     suggestion: "改用 bg-muted / text-muted-foreground / border-border 等语义 Token；缺 Token 时在样式入口补充",
   },
   {
-    rule: "surface/shadow",
-    // 跳过 CSS 选择器（.shadow-lg { box-shadow: none }）
-    pattern: `(?<![\\w.-])(?:drop-|inset-)?shadow-(?!none${R})(?:\\[[^\\]\\s]*\\]|[\\w./-]+)`,
-    message: "调用点加阴影或光晕",
-    suggestion: "分离表面靠明度差；浮层阴影只在组件库变体里定义",
-  },
-  {
-    rule: "surface/decoration",
-    // 原生彩色色标由 palette-color 报告；中性色标（transparent、black、white、表面 Token）是遮罩与淡出
-    pattern: `${L}(?:bg-clip-text|(?:from|via|to)-${GRADIENT_ACCENT_STOP}(?:\\/[\\w.]+)?|blur-(?:xl|2xl|3xl|\\[[^\\]\\s]*\\]))${R}`,
-    message: "渐变文字、彩色渐变或模糊光晕属于装饰",
-    suggestion: "渐变色标只用 transparent、black / white 透明度或表面 Token；模糊只用 backdrop-blur-*",
-  },
-  {
     rule: "surface/text-opacity",
     pattern: `${L}((?:[\\w-]+(?:-\\[[^\\]\\s]*\\])?:)*)text-([a-z][a-z-]*)\\/(?:\\d+|\\[[^\\]\\s]+\\])`,
     // 交互态与占位符可以降低对比度；text-sm/6 是字号加行高；原生色板由 palette-color 报告
@@ -144,19 +128,13 @@ const CHECKS = [
     rule: "typography/font-family",
     pattern: `${L}font-\\[(?:family-name:[^\\]]+|(?!var\\()["'_]?[A-Za-z][^\\]]*)\\]`,
     message: "任意字体族绕过字体 Token",
-    suggestion: "改用 font-sans / font-mono / font-serif",
+    suggestion: "改用 font-sans / font-mono / font-serif 等样式入口定义的字体 Token",
   },
   {
     rule: "typography/font-weight",
-    pattern: `${L}font-(?:thin|extralight|light|bold|extrabold|black|\\[\\d+\\])${R}`,
-    message: "字重越出阶梯",
-    suggestion: "只用 font-normal / font-medium / font-semibold",
-  },
-  {
-    rule: "layout/separator",
-    pattern: `<Separator(?![\\w.])(?![^>]*\\borientation\\s*=\\s*\\{?\\s*["'\`]vertical)[^>]*>`,
-    message: "用横向 Separator 分区",
-    suggestion: "分区改用留白与对齐轴；菜单用组件库的 *MenuSeparator，工具栏控件组之间用 orientation=\"vertical\"",
+    pattern: `${L}font-\\[\\d+\\]${R}`,
+    message: "任意数值字重脱离标准字重阶梯",
+    suggestion: "改用标准字重 utility（如 font-light / font-normal / font-medium / font-semibold / font-bold）或在样式入口定义 Token",
   },
   {
     rule: "interaction/clickable-non-interactive",
@@ -261,7 +239,7 @@ function listSourceFiles(repositoryRoot, base) {
 
   return output
     .split("\0")
-    .filter((file) => SOURCE_FILE.test(file) && !EXCLUDED.test(file))
+    .filter((file) => SOURCE_FILE.test(file) && !EXCLUDED.test(file) && resolve(repositoryRoot, file) !== SELF_PATH)
 }
 
 function readIfPresent(path) {

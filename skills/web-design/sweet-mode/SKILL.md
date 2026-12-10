@@ -1,6 +1,6 @@
 ---
 name: sweet-mode
-description: Tailwind + shadcn/ui 界面规范：层级、布局、表面、字体、尺寸稳定、微交互与动效的取值、禁令与验收，附禁令扫描脚本。编写或修改界面时作为硬约束落地。仅供用户显式调用。
+description: Tailwind + shadcn/ui 通用界面工程规范：层级、布局、表面 Token、字体可读性、尺寸稳定、微交互与动效的底线、验收与扫描脚本；与品牌审美解耦，编写或修改界面时作为硬约束落地。
 disable-model-invocation: true
 ---
 
@@ -12,14 +12,14 @@ disable-model-invocation: true
 
 `references/` 中的 `globals.css` 与 `packages/ui` 指目标项目里的对应位置。动手前先确认三处锚点：
 
-- **样式入口**：找到定义颜色、圆角、字号与字体族 Token 的文件。所有阶梯以样式入口为准，`references/` 中的 px 值只作缺省。缺少语义 Token 时，在样式入口补充，业务代码只消费语义名。
+- **样式入口与设计规范**：找到定义颜色、圆角、字号、字体族与表面配方的样式入口及项目 `DESIGN.md`（如有）。视觉风格与所有阶梯以项目定义为准，`references/` 中的 px 值只作缺省。缺少语义 Token 时，在样式入口补充，业务代码只消费语义名。
 - **同类先例**：编写控件、确认流程、加载与报错反馈、空态、页头或界面文案前，先搜索项目里的同类实现并沿用。同一对象全应用只用一个名称。只有语义不同时才新增变体。
 - **组件库**：找到 `packages/ui` 或 `components/ui`。圆角、表面、按压反馈等外观只在组件变体中修改，调用点只负责布局。使用下表组件前先对照基线，未达标时先改变体再写调用点。
 
 | 组件 | 基线 |
 | --- | --- |
 | Button | 加载态锁宽高（`resilience.md` §1）。纯图标按钮满足热区与可访问名（`interaction.md` §1、`icon.md` §1）。按压与过渡按 `motion.md` §3–§5。 |
-| Card | 无阴影。`card` 与 `background` 有明度差时无边框，同色时用低对比边框。 |
+| Card | 边界与抬升手段按样式入口与组件变体统一，不将阴影、明度差与外框多层叠加。 |
 | Skeleton | 使用 `bg-muted`。 |
 | Dialog / AlertDialog / Sheet | 打开落焦与关闭回焦按 `interaction.md` §1。退出期冻结内容按 `resilience.md` §5。缓动与时长按 `motion.md` §3。 |
 | Popover / DropdownMenu / Tooltip | 展开方向按 `motion.md` §4。相邻 Tooltip 即时切换按 `interaction.md` §1。菜单触发的弹窗挂在菜单外（`resilience.md` §5）。 |
@@ -34,7 +34,6 @@ disable-model-invocation: true
 2. 判为呈现的条目，写出它满足 `hierarchy.md` §2 的哪一条判据。写不出的改为延后或删除。
 3. 判为延后的条目，写明承载它的披露载体。
 4. 按这张表定好主次与披露层次，同时标出本视图做微交互工艺的 1–2 个核心触点（`motion.md` §1–§2），再选组件和样式。
-5. 营销页、落地页、长文页等展示型视图再定一个**张力点**。它落在首要焦点上，只在字族、尺度、构图、色彩中选一个维度推到极端（`typography.md` 展示对比、`layout.md` 12 栏网格、`surface.md` §2），其余维度保持克制。应用界面靠一致与可预测取胜，全部维度按常规取值。
 
 只修改当前任务触及的范围。范围外的既有违规记入交付，不顺手修改。
 
