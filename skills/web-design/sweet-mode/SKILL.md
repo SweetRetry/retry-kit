@@ -24,9 +24,20 @@ disable-model-invocation: true
 | Dialog / AlertDialog / Sheet | 打开落焦与关闭回焦按 `interaction.md` §1。退出期冻结内容按 `resilience.md` §5。缓动与时长按 `motion.md` §3。 |
 | Popover / DropdownMenu / Tooltip | 展开方向按 `motion.md` §4。相邻 Tooltip 即时切换按 `interaction.md` §1。菜单触发的弹窗挂在菜单外（`resilience.md` §5）。 |
 
-## 2. 读取规则
+## 2. 按需读取规则
 
-动手前读完 `references/` 全部 8 个文件。规则跨文件联动，例如带删除弹窗的表格同时受层级、字形、韧性与微交互约束。
+新建页面、重组布局或整页审查时，先读 [hierarchy.md](references/hierarchy.md)、[layout.md](references/layout.md)、[surface.md](references/surface.md) 与 [typography.md](references/typography.md)，再按下表补读当前视图涉及的专项文件；局部修改只读改动触及的文件（含联动项，如带删除弹窗的表格同时触及字形、韧性与微交互）：
+
+| 触及内容 | 必读文件 |
+| --- | --- |
+| 信息取舍、折叠浮层载体、菜单工具栏编排或整页截图验收 | [hierarchy.md](references/hierarchy.md) |
+| 间距、容器宽度、12 栏网格、控件尺寸、对齐或分区边界 | [layout.md](references/layout.md) |
+| 语义色与表面层级、状态展现、同心圆角或 `z-index` 层叠 | [surface.md](references/surface.md) |
+| 标题与正文字阶、字重或金额、计数、时间等数字展示 | [typography.md](references/typography.md) |
+| 按钮开关、表单校验、键盘焦点、Toast / 报错反馈或提交防重 | [interaction.md](references/interaction.md) |
+| 过渡动画、微交互手感、浮层进退场或 `prefers-reduced-motion` | [motion.md](references/motion.md) |
+| 骨架屏与保旧刷新、卡片等高、空态缺失、防溢出或退场冻结 | [resilience.md](references/resilience.md) |
+| 图标与文字取舍、纯图标按钮、图标库或自绘空态 / 领域 SVG | [icon.md](references/icon.md) |
 
 新建页面或重组信息时，写代码前先列一张**字段去留表**：
 
