@@ -1,7 +1,7 @@
 interface:
   display_name: "Video Prompt"
-  short_description: "按六层与模型可兑现的时间粒度编写因果清晰、R2V 优先的视频 prompt"
-  default_prompt: "使用 $video-prompt 结合当前画面意图与可用素材，R2V 优先、按六层归类并按模型可兑现的拍切分时间轴，输出可直接粘贴的视频生成、编辑或延长 prompt。"
+  short_description: "按六层与模型可兑现的时间粒度编写因果清晰、R2V 优先的视频与战斗动作 prompt"
+  default_prompt: "使用 $video-prompt 结合当前画面意图与可用素材，R2V 优先、按六层归类并按模型可兑现的拍切分时间轴（战斗与高密度动作戏加读 references/fight.md），输出可直接粘贴的视频生成、编辑或延长 prompt。"
 
 policy:
   allow_implicit_invocation: false
