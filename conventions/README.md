@@ -18,4 +18,4 @@ Retry 的技术选型与适用边界。
 - 同一项目内同一能力不并存两个库，要换时整体迁移。
 - 这里只写方法与原则，检查脚本与配置留在各项目里，按实际工程实现。
 - 版本只记主版本，以 `package.json` 与 lockfile 为准。
-- 视觉取值看 [design/theme.css](../design/theme.css)，设计判断看 [design/DESIGN.md](../design/DESIGN.md)，界面实现约束看 `sweet-mode` skill。
+- 界面实现约束看 `sweet-mode` skill，不在这里重复。

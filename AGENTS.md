@@ -1,9 +1,8 @@
 # 仓库结构
 
 - `skills/<领域>/<skill>/`：可单独安装的 skill。下文「Skill 独立」与「Skill 反馈闭环」只约束这里。
-- `design/`：Retry 个人设计语言，不是 skill。`DESIGN.md` 只记决策，取值只在 `theme.css`，两边不重复。
-- `conventions/`：技术选型与工程约定，不是 skill。每篇写清选什么与适用边界，同一能力只留一个方案，另一方案只在有不可替代的能力时保留并写明那项能力；视觉取值归 `design/`，不在这里重复。
-- skill 内不引用 `design/` 与 `conventions/`：skill 单独安装后看不到它们。
+- `conventions/`：技术选型与工程约定，不是 skill。每篇写清选什么与适用边界，同一能力只留一个方案，另一方案只在有不可替代的能力时保留并写明那项能力。
+- skill 内不引用 `conventions/`：skill 单独安装后看不到它。
 
 # 指令设计
 
