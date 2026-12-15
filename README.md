@@ -6,7 +6,7 @@ Retry 的个人工具箱：面向 Agent 的可复用 skill，以及技术选型�
 
 ```text
 skills/            Agent skill，按职责领域分组
-  engineering/     代码质量审查
+  engineering/     代码质量审查与 Web 性能
   learning/        对话中的术语学习
   media/           AIGC 图片与视频创作
   research/        联网调研
@@ -22,6 +22,7 @@ conventions/       技术选型与工程约定（不是 skill）
 - `simplify-code`：脚本量出行数、嵌套、分支、改动热点、修复次数与同改，先审流程设计，再审代码设计，排成逐步可验证、行为不变的简化步骤。
 - `state-graph`：把多个参与者并发读写同一份状态的逻辑建成小模型，穷举所有执行顺序，画成白话中文状态图，标出走向违规或卡死的最短路径，并用有无保护机制的两张图对照。
 - `raise-ambition`：动手前把任务抬高一层，找出真正要的结果、顶尖做法、跨领域技巧、反方攻击与不靠自我判断的验收，改写成可执行 prompt，等用户确认后再执行。
+- `web-perf`：在生产构建上定基线，把不达标的 Core Web Vitals 拆到阶段定位瓶颈，从分包、依赖、压缩缓存、资源优先级与主线程中选杠杆，逐项前后对比；脚本跑 Lighthouse 中位数并按 sourcemap 把产物体积归到依赖包。
 - `codex-review`：从 Claude 手动调用本机 Codex CLI 审查改动，只读运行、追问续接同一会话以节省额度，并逐条核实 Codex 的发现。
 
 ### Learning

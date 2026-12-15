@@ -1,0 +1,7 @@
+interface:
+  display_name: "Web Perf"
+  short_description: "生产构建上定基线，按指标阶段定位瓶颈，逐项前后对比只留实测有效的性能改动"
+  default_prompt: "使用 $web-perf 处理我指定页面的性能：先跑脚本定基线，把不达标指标拆到阶段定位具体对象，再选对准它的杠杆逐项改，每步前后对比。"
+
+policy:
+  allow_implicit_invocation: false
