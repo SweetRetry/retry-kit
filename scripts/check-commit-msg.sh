@@ -5,7 +5,7 @@ msg_file=$1
 [ -f "$msg_file" ] || exit 0
 
 # Drop comment lines and anything below the git scissors line.
-msg=$(sed -e '/^#/d' "$msg_file")
+msg=$(sed -e '/^# -* >8 -*$/,$d' -e '/^#/d' "$msg_file")
 subject=$(printf '%s\n' "$msg" | sed -n '1p')
 
 # Git-generated messages are already standard.
