@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 /**
- * 量出范围内代码的读数：行数、最深嵌套、分支数、改动次数、同改文件对。
+ * 量出范围内代码的读数：行数、最深嵌套、分支数、改动次数、修复次数、同改文件对。
+ * 修复次数按提交标题里的 fix、bug、修复、回滚 计数。
  * 行数不含空行与整行注释。嵌套数缩进层级，分支数关键字与逻辑运算符，两者是近似值。
  * 带 --base 时同时量那个版本并输出前后变化；行或分支净增时退出码为 1。
  */
@@ -17,6 +18,7 @@ const HASH_COMMENT = /\.(py|rb|sh|ex|exs)$/
 const DASH_COMMENT = /\.(sql|lua)$/
 const SYMBOL_BRANCH = /\b(if|elif|case|for|while|catch|except|when|unless)\b|&&|\|\||\?\?|\s\?\s/g
 const WORD_BRANCH = /\b(if|elif|case|for|while|except|when|unless|and|or)\b/g
+const FIX_SUBJECT = /\b(fix(es|ed)?|bug|hotfix|revert)\b|修复|回滚/i
 const STRING_LITERAL = /(["'`])(?:\\.|(?!\1).)*\1/g
 const TAB_AS_SPACES = "    "
 const COCHANGE_MAX_COMMIT_FILES = 30
@@ -88,11 +90,17 @@ function totals(rows) {
 
 function history(since, inScope) {
   const commits = new Map()
+  const fixes = new Map()
   const together = new Map()
   const bump = (map, key) => map.set(key, (map.get(key) ?? 0) + 1)
-  for (const commit of git("log", "--since=" + since, "--name-only", "--format=%x00").split("\0")) {
-    const changed = nonEmptyLines(commit).filter(isCode)
-    for (const path of changed) bump(commits, path)
+  for (const commit of git("log", "--since=" + since, "--name-only", "--format=%x00%s").split("\0").slice(1)) {
+    const [subject, ...paths] = commit.split("\n")
+    const changed = paths.filter(isCode)
+    const isFix = FIX_SUBJECT.test(subject)
+    for (const path of changed) {
+      bump(commits, path)
+      if (isFix) bump(fixes, path)
+    }
     const prod = changed.filter((path) => !TEST.test(path))
     if (prod.length > COCHANGE_MAX_COMMIT_FILES) continue
     for (const a of prod) for (const b of prod) if (a < b && (inScope.has(a) || inScope.has(b))) bump(together, a + "\0" + b)
@@ -104,7 +112,7 @@ function history(since, inScope) {
     })
     .filter((pair) => pair.times >= COCHANGE_MIN_TIMES && pair.times / Math.min(pair.aCommits, pair.bCommits) >= COCHANGE_MIN_SHARE)
     .sort((x, y) => y.times - x.times)
-  return { commits, pairs }
+  return { commits, fixes, pairs }
 }
 
 const table = (header, rows) => [header, ...rows].map((row) => row.join("\t")).join("\n")
@@ -116,13 +124,13 @@ const currentPaths = [...new Set(nonEmptyLines(git("ls-files", "-co", "--exclude
 const current = currentPaths
   .filter((path) => isCode(path) && existsSync(join(root, path)))
   .map((path) => measure(path, readFileSync(join(root, path), "utf8")))
-const { commits, pairs: allPairs } = history(args.since, new Set(current.map((row) => row.path)))
+const { commits, fixes, pairs: allPairs } = history(args.since, new Set(current.map((row) => row.path)))
 const pairs = allPairs.filter((pair) => existsSync(join(root, pair.a)) && existsSync(join(root, pair.b)))
 const now = totals(current)
 
 const hot = current
   .filter((row) => !row.test)
-  .map((row) => ({ ...row, commits: commits.get(row.path) ?? 0 }))
+  .map((row) => ({ ...row, commits: commits.get(row.path) ?? 0, fixes: fixes.get(row.path) ?? 0 }))
   .sort((x, y) => y.loc * y.commits - x.loc * x.commits || y.loc - x.loc)
   .slice(0, args.top)
 
@@ -130,8 +138,8 @@ const out = [
   "范围 " + args.paths.join(" ") + "　改动次数自 " + args.since,
   Object.entries(now).map(([name, value]) => name + " " + value).join("　"),
   "",
-  "热点：按 行 × 改动 排序，前 " + args.top,
-  table(["行", "最深", "分支", "改动", "路径"], hot.map((row) => [row.loc, row.depth, row.branches, row.commits, row.path])),
+  "热点：按 行 × 改动 排序，前 " + args.top + "；修复是标题含 fix、bug、修复、回滚 的改动",
+  table(["行", "最深", "分支", "改动", "修复", "路径"], hot.map((row) => [row.loc, row.depth, row.branches, row.commits, row.fixes, row.path])),
   "",
   "同改：同一次提交里一起改动至少 " + COCHANGE_MIN_TIMES + " 次，且占改动较少一方的一半以上",
   pairs.length
