@@ -77,17 +77,18 @@ hook 是 `pnpm verify` 的前置子集，不替代 CI。
 | 阶段 | 内容 |
 | --- | --- |
 | pre-commit | staged 文件跑 oxfmt 并重新入 stage，再跑 markdownlint、规则检查与文件体积检查 |
-| commit-msg | 英文 Conventional Commits |
+| commit-msg | 英文 Conventional Commits，细则见 [rules/git.md](rules/git.md) |
 | pre-push | typecheck 与 test |
 
 - 先写后查：格式化完成并重新入 stage 后，其余检查再并行运行，否则检查的不是最终提交的内容。
 - pre-commit 只放秒级检查，慢的放 pre-push；提交一慢，`--no-verify` 就会成为习惯。
+- 通过 `package.json` 的 `"prepare": "lefthook install"` 让依赖安装自动同步全部阶段钩子，避免新 clone 漏装 `commit-msg`。
 
 ## CI
 
 - push 与 PR 到 main 时运行，同一 ref 新运行取消旧运行。
 - `pnpm install --frozen-lockfile`，启用 pnpm 缓存。
-- `pnpm verify` 与端到端并行。
+- `pnpm verify` 与端到端并行；PR 额外复用 `commit-msg` 校验脚本检查本次 PR 提交，兜底 `--no-verify`。
 - 有界面的项目在预览部署就绪后跑整站检查。两者依赖部署地址，不进 `pnpm verify`。
   - `siteone-crawler --ci` 阻断合并，404、5xx、critical 用默认阈值 0；存量项目先用 `--ci-baseline` 只拦退化。
   - `unlighthouse-ci` 只出报告，存为 CI artifact，不阻断合并。

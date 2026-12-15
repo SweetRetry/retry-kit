@@ -11,6 +11,7 @@ Retry 的技术选型与适用边界。
 | [tooling.md](tooling.md) | TS 工具链、Zod、门禁、规则与 codemod、文件体积、hooks、CI、整站审计 | 门禁必需，选型默认可偏离 |
 | [rules/testing.md](rules/testing.md) | 测试取舍、层级与 Mock、不应存在的测试、完成说明 | 硬性条款必需，按风险条款需判断 |
 | [rules/comments.md](rules/comments.md) | 注释的取舍与存量清理 | 约定必需 |
+| [rules/git.md](rules/git.md) | Commit 信息、钩子拦截、CI 兜底与线性合入 | 约定必需 |
 
 ## 约定
 

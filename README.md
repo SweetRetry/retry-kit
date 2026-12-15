@@ -54,7 +54,7 @@ conventions/       技术选型与工程约定（不是 skill）
 
 ## Conventions
 
-`conventions/` 记录前端、后端、目录组织、可观测性、工具链、测试与注释的约定，只写方法与原则，入口见 [conventions/README.md](conventions/README.md)。
+`conventions/` 记录前端、后端、目录组织、可观测性、工具链、测试、注释与 Git 的约定，只写方法与原则，入口见 [conventions/README.md](conventions/README.md)。
 
 ## 维护约定
 
