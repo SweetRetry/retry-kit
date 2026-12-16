@@ -12,7 +12,7 @@ skills/            Agent skill，按职责领域分组
   research/        联网调研
   web-design/      界面设计、文案与原型
 conventions/       技术选型与工程约定（不是 skill）
-global/            本机全局 Agent 指令（~/.agents/AGENTS.md 软链到这里）
+global/            全局 Agent 指令的副本
 ```
 
 ## Skills
