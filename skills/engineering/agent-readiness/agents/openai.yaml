@@ -1,7 +1,7 @@
 interface:
   display_name: "Agent Readiness"
   short_description: "审计仓库能否让 Agent 不靠人盯就交付，按约束层级上推规则，补上自验证路径"
-  default_prompt: "使用 $agent-readiness 审计这个仓库，先跑脚本盘点并在新 clone 里冷启动实测，再按样板、手和眼、重验证候选、规则消融、反馈回路出报告，给出按杠杆排序的前 3 到 5 个切片。"
+  default_prompt: "使用 $agent-readiness 审计这个仓库，先跑脚本盘点并在新 clone 里冷启动实测，再按样板、手和眼、规则审计出报告，给出按杠杆排序的前 3 到 5 个切片。"
 
 policy:
   allow_implicit_invocation: false
