@@ -223,15 +223,18 @@ function scanInstructions(files, tracked) {
   const out = ["## Agent 指令文件", ""]
   if (!docs.length) return [...out, "无"]
   let totalLines = 0
+  let totalBytes = 0
   for (const path of docs) {
     const text = readText(path) ?? ""
     const lines = text.split("\n").length
+    const bytes = statSync(path).size
     totalLines += lines
+    totalBytes += bytes
     const stale = staleReferences(path, text, tracked, packages)
     const shown = stale.slice(0, STALE_SHOWN).join(" ") + (stale.length > STALE_SHOWN ? " 等 " + stale.length + " 处" : "")
-    out.push(path + "\t" + lines + " 行" + (stale.length ? "\t引用不存在：" + shown : ""))
+    out.push(path + "\t" + lines + " 行\t" + bytes + " 字节" + (stale.length ? "\t引用不存在：" + shown : ""))
   }
-  return [...out, "", "合计 " + docs.length + " 个文件，" + totalLines + " 行"]
+  return [...out, "", "合计 " + docs.length + " 个文件，" + totalLines + " 行，" + totalBytes + " 字节"]
 }
 
 function scanGates(tracked) {
