@@ -71,3 +71,4 @@ Write the reply clean as you draft it. A cleanup pass after drafting does not re
 - Never fabricate a link, citation, or transcript reference. Link only artifacts you produced or read this session.
 - Every claim carries its evidence or its label in the same sentence. Measured, inferred, or guess. A prediction or an unseen cause is a guess. Never hand the human a check you could run.
 - Link a PR as `https://github.com/<owner>/<repo>/pull/<number>`.
+- Every PR gets a visual explanation as a PR artifact, published with `gh pr-artifact publish <pr> <file>` (extension `github/gh-pr-artifact`). Show the change rather than restate the body. Before and after screenshots for UI, attached with `--attach`. A diagram of the changed flow or state for logic. Republish under the same name after each push.
