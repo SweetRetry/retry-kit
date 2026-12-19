@@ -5,6 +5,7 @@
 | 能力 | 选择 |
 | --- | --- |
 | 语言 | TypeScript 7（原生 `tsc`） |
+| 日常类型检查 | tsrs，门禁仍用 `tsc` |
 | 运行时 | Node.js 24 |
 | 校验 | Zod v4，前后端共用 |
 | 包管理 | pnpm 12，`packageManager` 锁定版本 |
@@ -45,6 +46,7 @@
 - 存量违规多时用棘轮：按文件记录现有数量，新增就失败，减少后锁定更低的基线。
 - 豁免只对一行生效，写明规则名与理由。
 - 每改一步只检查改动文件与受影响的测试，宣布完成前跑一次 `pnpm verify`；多个 Agent 并行时，全部结束后只跑一次。
+- 改动中途的类型检查用 `tsrs --noEmit`，`pnpm verify` 与 CI 仍跑 `tsc`。tsrs 是钉住同一 TypeScript 提交的 Rust 移植，更快、内存更省，但不是官方实现，所以基准留给 `tsc`。它的 major.minor 与项目 `typescript` 对齐；不开 `--fast`，该预设的检查器设置与 `tsc` 有文档记载的差异。
 - 检查脚本放 `scripts/`，pre-commit 传 `--staged` 检查暂存内容，`pnpm verify` 检查全部已跟踪文件；`--no-verify` 跳过 hook 时由 CI 兜底。
 - 同一文件只由一个工具写入：oxfmt 先排版，markdownlint 只检查。
 
