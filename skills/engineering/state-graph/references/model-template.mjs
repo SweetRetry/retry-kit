@@ -24,5 +24,5 @@ export function describe(s) {
   return `门牌：${s.sign}\n${PEOPLE.map((p) => `${p} ${s.where[p]}`).join("　")}`
 }
 
-// 流程有合法终点时导出 done，否则终点会被报成卡死。
+// 流程有合法终点时导出 done。不导出时终点会被报成卡死，也不检查绕圈。
 // export function done(s) { return PEOPLE.every((p) => s.where[p] === "办完") }
