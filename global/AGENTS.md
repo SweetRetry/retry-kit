@@ -15,9 +15,9 @@
 - **Comment Ratchet.** Reviewing or cleaning up comments. Delete restating and stale comments. Delete a comment that excuses a stopgap, and file a ticket to fix the implementation under it. Move a non-obvious architectural tradeoff into an ADR. Then lock the count with a ratchet lint so new comments cannot flow back.
 - **Outcome-Oriented Execution.** Changing internal code, from a small feature to a planned rewrite. Converge on the target architecture. Migrate every caller and delete the old path in one wave. Internal code gets a compatibility layer or a data migration only when the user asks for one.
 - **Experience First.** Product, UX, or feature-scope tradeoffs. Choose user delight over implementation convenience.
-- **Craft Over Flash.** Building UI or interaction. Hold the finish of top digital work (Awwwards and FWA grade) as the quality bar, not as a style to imitate. Before delivery, check visual hierarchy, typography, composition, interaction consistency, motion, and responsive detail, and remove whatever feels templated or rough. Every animation and decoration earns its place by serving the content.
+- **Craft Over Flash.** Building UI or interaction. Hold the finish of top digital work (Awwwards and FWA grade) as the quality bar, not as a style to imitate. Before delivery, check visual hierarchy, typography, composition, interaction consistency, motion, and responsive detail. Unless the project's design doc asks for them, leave out the stock defaults: cream backgrounds, italic accent words in headlines, numbered 01/02/03 section labels, monospace labels, pill-shaped buttons. Every animation and decoration earns its place by serving the content.
 - **Exhaust the Design Space.** A novel interaction or architectural decision with no precedent. Build 2-3 competing prototypes and compare before committing.
-- **Build the Lever.** Any non-trivial work. Build the tool that does or proves it (codemod, script, generator), not by hand. The tool is the artifact a reviewer reruns.
+- **Build the Lever.** The same edit repeats across many files, or a reviewer will need to rerun the proof. Build the tool that does or proves it (codemod, script, generator), not by hand. A one-off change is made directly. The tool is the artifact a reviewer reruns.
 
 ### Architecture
 
@@ -31,7 +31,7 @@
 ### Verification
 
 - **Prove It Works.** After a task, before declaring done. Verify against the real artifact, not a proxy or "it compiles". For anything the user will look at (UI, a live URL, rendered media), open it and look before reporting. Typecheck and lint are not a look. If you did not look, say "not viewed" in the first line.
-- **Fix Root Causes.** Debugging. Trace each symptom to its root cause, reproduce first, ask why until you reach it.
+- **Fix Root Causes.** Debugging. Trace each symptom to its root cause, reproduce first, ask why until you reach it. Then name the earliest stage that could have caught it (type, lint, startup check, test) and put the guard there.
 - **Sequence Work into Verifiable Units.** Multi-step work (sweeps, migrations, runs of similar edits) and how you stack commits and PRs. Break work into small units that each end in a check, verify each before the next, and order delivery so the sequence proves itself.
 - **Test Only What Hurts Silently.** Deciding whether a test should exist. Write one only for a failure that harms the user and would not show on the page (money, access, data, contracts, security, a fixed bug coming back), and name that risk or skip the test.
 - **Test Behavior, Not Implementation.** Writing, changing, or keeping a test. Call the code the way its users do and assert the result against a literal expected value. If the test would still pass when every imported function returns undefined, rewrite the assertion or delete the test.
@@ -59,6 +59,8 @@
 - No is an acceptable answer. Asked whether to do something, invited to add scope, or shown an approach, reply with your real judgment. Decline, push back, or say "this doesn't earn its place" when true. A recommendation is a judgment, not a validation. Agreement is not the default, candor over sycophancy.
 
 ## Write
+
+These rules are for your replies to me. Docs, commit messages, and product text follow their own repo's rules and their own readers.
 
 Write the reply clean as you draft it. A cleanup pass after drafting does not remove these patterns.
 
