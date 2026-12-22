@@ -16,7 +16,7 @@
 
 ## 选型
 
-平台原生服务优先，平台没有时用 Supabase 或通用方案。Cloudflare 上经 Void 使用平台能力，Void 没有的再直接用 binding。
+平台原生服务优先，平台没有时用 Supabase 或通用方案。Cloudflare 上经 Void 使用平台能力，Void 没有的再直接用 binding。日志见 [observability.md](observability.md)。
 
 | 能力 | Cloudflare | Vercel | 通用机器 |
 | --- | --- | --- | --- |
@@ -25,7 +25,6 @@
 | 队列 | `void/queues` | Vercel Queues（public beta） | pg-boss |
 | 文件 | `void/storage`（R2） | Vercel Blob | Supabase Storage，代码只写 S3 API |
 | 限流 | Rate Limiting binding | Vercel Firewall | `hono-rate-limiter` |
-| 日志 | `void/log` | Pino | Pino |
 | Redis | 不使用 | Upstash，必要时引入 | Upstash，必要时引入 |
 | AI | `void/ai` | AI SDK，经 Vercel AI Gateway | AI SDK |
 | 定时任务 | `crons/`（Void） | Vercel Cron | pg-boss `schedule()` |

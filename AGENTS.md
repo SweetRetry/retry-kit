@@ -1,27 +1,35 @@
-# 仓库结构
+# Retry Kit
 
-- `skills/<领域>/<skill>/`：可单独安装的 skill。下文「Skill 独立」与「Skill 反馈闭环」只约束这里。
+每个新 clone 执行一次 `lefthook install`。
+
+## 仓库结构
+
+- `skills/<领域>/<skill>/`：可单独安装的 skill。下文以 Skill 开头的各节只约束这里。
 - `conventions/`：技术选型与工程约定，不是 skill。每篇写清选什么与适用边界，同一能力只留一个方案，另一方案只在有不可替代的能力时保留并写明那项能力。
 - skill 内不引用 `conventions/`：skill 单独安装后看不到它。
 - `global/AGENTS.md`：全局 Agent 指令的副本，不是生效文件。
 
-# 指令设计
+## 指令设计
 
 只保留会改变模型决策的指令；删除默认行为、重复语义、可由环境直接查得的事实和非必要示例。
 
-# Skill 独立
+## Commit 约定
+
+使用英文 Conventional Commits，scope 取 skill 名、`conventions` 或 `repo`。其余格式由 `scripts/check-commit-msg.sh` 检查，被拒时按报错改。
+
+## Skill 独立
 
 每个 skill 单独安装、单独触发，description、正文与 reference 都不提及其他 skill。需要另一项能力的步骤时，把用到的部分写进本 skill；划定范围时只写排除的任务，不写交给谁。
 
-# Commit 约定
+## Skill 结构
 
-提交信息使用 Conventional Commits 英文格式，`<type>(<scope>): <subject>`，type 取 feat / fix / docs / refactor / perf / test / build / ci / chore / style / revert。scope 取 skill 名、`design`、`conventions` 或 `repo`；subject 小写开头、祈使句、不超过 72 字符、不加句号；正文与 subject 之间空一行，每行不超过 100 字符。`sweet-mode：动效规则独立为 motion.md` 这类中文提交会被 `scripts/check-commit-msg.sh` 拒绝。
+- `name`、`display_name` 和一级标题用英文，按需资料放在该 skill 的 `references/`。
+- 只能显式调用的 skill 要在两个宿主各配一次：`SKILL.md` 的 `disable-model-invocation: true`，`agents/openai.yaml` 的 `policy.allow_implicit_invocation: false`。
+- 新增、改名、删除 skill 或改变其能力时，同步 [README.md](README.md) 的条目。
+- 修改 `image-prompt` 或 `video-prompt` 前先读 [prompt-skill-principles.md](skills/media/prompt-skill-principles.md)。
+- `scripts/check-skills.sh` 在 pre-commit 检查目录名与 `name` 一致、两个宿主策略一致、README 条目齐全，以及 `SKILL.md` 不超过 500 行。
 
-hook 由 `lefthook.yml` 管理，每个新 clone 执行一次 `lefthook install`。
-
-pre-commit 对暂存的 Markdown 运行 markdownlint-cli2（规则见 `.markdownlint-cli2.jsonc`），并拒绝超过 500 行的 `SKILL.md`；超出的细节移入 reference 文件。
-
-# Skill 反馈闭环
+## Skill 反馈闭环
 
 用户修正 skill 输出时，先判断反馈是否揭示可复用的决策缺口：当次素材、审美或交付偏好只用于修正当前输出；可复用缺口同时进入以下 loop：
 

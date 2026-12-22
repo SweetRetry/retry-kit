@@ -11,13 +11,8 @@
 - `subject` 用可打印 ASCII 英文编写，祈使句、小写开头、不以句号结尾；禁止中文、CJK 字符、全角标点与 emoji。默认上限 72 字符，描述较长的工程仓不超过 100 字符。
 - 正文可选，与标题间空一行，每行不超过 100 字符，同样禁用中文、CJK、全角标点与 emoji，写清楚原因而非复述 diff。
 - 放行 Git 自动生成的 `Merge ...`、`Revert "..."`、`fixup!`、`squash!`、`amend!` 消息。
+- 校验脚本由 lefthook 的 `commit-msg` 阶段运行，违规时阻断并打印错误行、原因与合规示例；CI 复用同一脚本，见 [tooling.md](../tooling.md#ci)。
 - 校验脚本先丢弃 `git commit -v` 剪刀线（`# -+ >8 -+`）以下的内容与 `#` 注释行，避免把 diff 中的中文误判为提交信息。
-
-## 钩子与 CI 兜底
-
-- 在 `lefthook.yml` 配置 `commit-msg` 阶段运行本地校验脚本，违规时直接阻断并打印错误行、具体原因与合规示例。
-- Node 仓库通过 `package.json` 的 `"prepare": "lefthook install"` 在安装依赖时自动同步钩子；非 Node 仓库在克隆步骤与 `AGENTS.md` 中要求执行一次 `lefthook install`。
-- 本地钩子可被 `--no-verify` 绕过，PR 触发的 CI 对该 PR 范围内的提交复用同一校验脚本兜底。
 
 ## 分支与合入
 

@@ -12,10 +12,13 @@ skills/            Agent skill，按职责领域分组
   research/        联网调研
   web-design/      界面设计、文案与原型
 conventions/       技术选型与工程约定（不是 skill）
+scripts/           提交时运行的检查
 global/            全局 Agent 指令的副本
 ```
 
 ## Skills
+
+除 `name-domain-terms`、`fast-research`、`brand-system`、`sass-ux-writing` 与 `ui-prototyping` 会按任务自动触发外，其余都只能显式调用。
 
 ### Engineering
 
@@ -32,8 +35,6 @@ global/            全局 Agent 指令的副本
 - `name-domain-terms`：用户用自己的话描述、逼近或误用专业名词时，主动说出术语、给出一句话定义与差别，之后沿用。
 
 ### Media
-
-以下 skill 全部只能显式调用。修改 `image-prompt` 或 `video-prompt` 前先读 [skills/media/prompt-skill-principles.md](skills/media/prompt-skill-principles.md)。
 
 - `film-pipeline`：按立项、故事、资产、镜头、生成装配、后期六个阶段推进 10 分钟以内 AIGC 短片或系列制作，R2V 参考生视频优先，后期用 FFmpeg 处理基础拼接、字卡与字幕。
 - `image-prompt`：按主体、构图、色彩光影、材质肌理、风格美学五层编写单张图片的生成或编辑 prompt。
@@ -57,18 +58,12 @@ global/            全局 Agent 指令的副本
 
 ## Conventions
 
-`conventions/` 记录前端、后端、目录组织、可观测性、工具链、测试、注释与 Git 的约定，只写方法与原则，入口见 [conventions/README.md](conventions/README.md)。
+技术选型、目录组织、工具链与编码规则，入口见 [conventions/README.md](conventions/README.md)。
 
-## 维护约定
+## 安装到 Claude Code
 
-以下约定适用于 `skills/`。仓库级规则见 [AGENTS.md](AGENTS.md)。
+把 `skills/<领域>/<skill>/` 整个目录复制或链接到项目级 `.claude/skills/<skill>/` 或用户级 `~/.claude/skills/<skill>/`，领域目录不参与安装路径。只能显式调用的 skill 用 `/skill-name` 启动。
 
-- 每个 skill 使用独立目录，位于 `skills/<领域>/<skill>/`，目录名与 `SKILL.md` 中的 `name` 一致；`name`、`display_name` 和一级标题统一使用英文。
-- skill 专属的按需资料放在该 skill 的 `references/`。
-- 保持 skill 职责独立，避免通过目录分层掩盖能力重叠。
-- 显式调用策略按宿主配置：Claude Code 使用 `SKILL.md` 的 `disable-model-invocation: true`；Codex 使用 `agents/openai.yaml` 的 `policy.allow_implicit_invocation: false`。两者不能互相替代；修改后检查显式可调用、隐式不触发。
-- 用户反馈驱动的修改遵循 [AGENTS.md](AGENTS.md) 中的反馈闭环。
+## 维护
 
-## Claude Code
-
-把 `skills/<领域>/<skill>/` 整个目录复制或链接到项目级 `.claude/skills/<skill>/` 或用户级 `~/.claude/skills/<skill>/`，领域目录不参与安装路径。带有 `disable-model-invocation: true` 的 skill 不会被 Claude 自动加载，只能由用户通过 `/skill-name` 调用。
+改动前先读 [AGENTS.md](AGENTS.md)。每个新 clone 执行一次 `lefthook install`，提交时会检查 Markdown、skill 结构与提交信息。

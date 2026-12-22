@@ -47,7 +47,7 @@
 - 豁免只对一行生效，写明规则名与理由。
 - 每改一步只检查改动文件与受影响的测试，宣布完成前跑一次 `pnpm verify`；多个 Agent 并行时，全部结束后只跑一次。
 - 改动中途的类型检查用 `tsrs --noEmit`，`pnpm verify` 与 CI 仍跑 `tsc`。tsrs 是钉住同一 TypeScript 提交的 Rust 移植，更快、内存更省，但不是官方实现，所以基准留给 `tsc`。它的 major.minor 与项目 `typescript` 对齐；不开 `--fast`，该预设的检查器设置与 `tsc` 有文档记载的差异。
-- 检查脚本放 `scripts/`，pre-commit 传 `--staged` 检查暂存内容，`pnpm verify` 检查全部已跟踪文件；`--no-verify` 跳过 hook 时由 CI 兜底。
+- 检查脚本放 `scripts/`，pre-commit 传 `--staged` 检查暂存内容，`pnpm verify` 检查全部已跟踪文件。
 - 同一文件只由一个工具写入：oxfmt 先排版，markdownlint 只检查。
 
 ## 规则与 codemod
@@ -84,7 +84,7 @@ hook 是 `pnpm verify` 的前置子集，不替代 CI。
 
 - 先写后查：格式化完成并重新入 stage 后，其余检查再并行运行，否则检查的不是最终提交的内容。
 - pre-commit 只放秒级检查，慢的放 pre-push；提交一慢，`--no-verify` 就会成为习惯。
-- 通过 `package.json` 的 `"prepare": "lefthook install"` 让依赖安装自动同步全部阶段钩子，避免新 clone 漏装 `commit-msg`。
+- 通过 `package.json` 的 `"prepare": "lefthook install"` 让依赖安装自动同步全部阶段钩子，避免新 clone 漏装 `commit-msg`；非 Node 仓库在 `AGENTS.md` 里要求克隆后执行一次 `lefthook install`。
 
 ## CI
 

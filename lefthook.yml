@@ -4,9 +4,8 @@ pre-commit:
     markdownlint:
       glob: "*.md"
       run: npx --yes markdownlint-cli2 {staged_files}
-    skill-lines:
-      glob: "**/SKILL.md"
-      run: scripts/check-skill-lines.sh {staged_files}
+    skills:
+      run: scripts/check-skills.sh
 
 commit-msg:
   commands:

@@ -12,7 +12,7 @@ Retry 的技术选型与适用边界。
 | [rules/testing.md](rules/testing.md) | 测试取舍、层级与 Mock、不应存在的测试、完成说明 | 硬性条款必需，按风险条款需判断 |
 | [rules/effects.md](rules/effects.md) | 状态归属与副作用起因、竞态、同步层、禁用 effect 的 lint | 约定必需 |
 | [rules/comments.md](rules/comments.md) | 注释的取舍与存量清理 | 约定必需 |
-| [rules/git.md](rules/git.md) | Commit 信息、钩子拦截、CI 兜底与线性合入 | 约定必需 |
+| [rules/git.md](rules/git.md) | Commit 信息、校验脚本与线性合入 | 约定必需 |
 
 ## 约定
 

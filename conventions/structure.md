@@ -5,10 +5,7 @@ Turborepo + pnpm workspace。
 ```text
 apps/              可部署的应用
 packages/          有多个消费者的共享代码
-docs/
-  architecture.md  系统结构与全局取舍
-  future/          未定型的计划
-  rules/           需要判断的工程规则
+docs/              见「资料落点」
 scripts/           机械检查、构建与 Agent 自定义工具
 AGENTS.md          Agent 入口
 CONTEXT.md         项目术语
@@ -39,7 +36,7 @@ DESIGN.md          设计规范
 
 | 内容 | 位置 |
 | --- | --- |
-| 代码里看不出的取舍与偏离默认栈的理由 | `docs/architecture.md` |
+| 系统结构、代码里看不出的取舍与偏离默认栈的理由 | `docs/architecture.md` |
 | 未定型的计划 | `docs/future/`，写明问题、候选方案与推进条件 |
 | 需要判断的工程规则 | `docs/rules/`，由评审把关 |
 | 系统说明与使用知识 | `docs/` |
