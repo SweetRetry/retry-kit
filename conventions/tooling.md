@@ -54,7 +54,7 @@
 
 机械约束落在能表达它的最低一级，不越级：
 
-1. oxlint 现成规则（含 `@shadcn/lint`）能判定的直接开启，例如循环依赖。
+1. oxlint 现成规则（含 `@shadcn/lint`）能判定的直接开启，例如循环依赖与[禁用 effect](rules/effects.md)。
 2. 单个语法形状的禁止或批量改写写成 ast-grep 规则，例如 Zod v3 的格式链。豁免用 `ast-grep-ignore` 并写明规则名。
 3. 需要跨节点计数或跨文件汇总的检查用 oxc-parser 写进 `scripts/`，例如棘轮基线与注释计数。
 4. 判定或改写依赖类型与符号引用时才用 ts-morph，例如跨文件重命名、移动导出、按参数类型改调用。
