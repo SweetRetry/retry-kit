@@ -127,12 +127,12 @@
 .hook  { font-size: 42cqw; line-height: .8; letter-spacing: -.04em; margin-left: -4cqw; }
 ```
 
-夹层（同一个词复制一份放在素材上方，只露出下半段）：
+夹层（前后两层是不同的行，素材夹在中间）：
 
 ```css
 .hook.back  { position: absolute; z-index: 1; }
 .asset      { position: absolute; z-index: 2; }
-.hook.front { position: absolute; z-index: 3; clip-path: inset(55% 0 0 0); }
+.hook.front { position: absolute; z-index: 3; }
 ```
 
 镂空：
