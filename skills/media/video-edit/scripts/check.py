@@ -43,7 +43,7 @@ def cmd_check(a):
     stages = {}
     brief = ws.p("brief.md")
     stages["意图"] = ([] if os.path.exists(brief) and len(open(brief).read().strip()) > 40 else ["brief.md 没写"],
-                     f"先问用户，再写 {brief}：意图、剧本、角色、故事")
+                     f"从用户的话、剧本和 prompt 里取，取不到的标成假设，写 {brief}：意图、剧本、角色、声音")
     stages["事实"] = ([f"{c} 没分析" for c in ws.ids if c not in facts] +
                      [f"{c} 没转写台词" for c in ws.ids if c in facts and facts[c].get("lines") is None],
                      "edit.py analyze")
@@ -57,10 +57,16 @@ def cmd_check(a):
         found, notes, flat, total = check_edl(edl, facts, log, ws.ids, ws.project["target"], ws.dir)
         if isinstance(edl, dict):
             edl_md(edl, flat, total, ws.fps, ws.p("edl.md"))
+        todo = [x for x in found if not x.get("waived")]
+        looks = [x for x in todo if x.get("look")]
+        if looks and len(looks) == len(todo) and not latest_cut(ws):
+            hint = "edit.py render --force 出粗剪，交给没看过计划的人复述，故事通了再 edit.py inspect"
+        elif looks:
+            hint = "edit.py inspect 出 6fps 局部图细看"
+        else:
+            hint = "改 edl.json，或在选段 waive 里写明原因"
         stages["剪辑"] = ([f"[{x['rule']}] {x['at']} {x['msg']}" + (f"  → {x['fix']}" if x.get("fix") else "")
-                          for x in found if not x.get("waived")],
-                         "edit.py inspect 出 6fps 局部图细看" if any(x.get("look") and not x.get("waived") for x in found)
-                         else "改 edl.json，或在选段 waive 里写明原因")
+                          for x in todo], hint)
     rep = latest_cut(ws)
     if not rep:
         cut = (["还没渲染"], "edit.py render")
@@ -131,15 +137,15 @@ def cmd_gaps(a):
     beats = {str(sc.get("id", k)): sc.get("beat", "") for k, sc in enumerate(edl.get("scenes") or [])}
     real = lambda i: flat[i]["ok"] and "clip" in flat[i]["sel"]
     L = ["# 补拍单", "", "由 edl.json 的 gap 选段生成（edit.py gaps），只读。每条可写成一次视频生成 prompt，"
-         "角色外观见 brief.md。参考帧是成片里前后镜头的衔接帧，可作首尾帧参考。", ""]
+         "角色外观见 brief.md。参考帧是成片里前后镜头的衔接帧，硬切时只作光线、环境和状态参考，无缝续前一镜动作时才作首帧。", ""]
     for n in gaps:
         it, s = flat[n], flat[n]["sel"]
         L += [f"## {it['at']}  成片 {it['t']:.2f}s", "", f"- 拍点：{beats.get(it['sid'], '')}", f"- 要拍：{s['gap']}",
-              f"- 时长：{s['dur']}s，生成时两头各多留 1 秒余量", f"- 为什么缺：{s.get('why', '')}",
+              f"- 时长：{s['dur']}s，生成时硬切的一头多留 1 秒余量", f"- 为什么缺：{s.get('why', '')}",
               f"- 画幅：{T['width']}x{T['height']}，{T['fps']}fps"]
         prev = next((flat[i] for i in range(n - 1, -1, -1) if real(i)), None)
         nxt = next((flat[i] for i in range(n + 1, len(flat)) if real(i)), None)
-        for label, nb, side in (("前一镜头，接它的尾帧", prev, "prev"), ("后一镜头，接它的首帧", nxt, "next")):
+        for label, nb, side in (("前一镜头", prev, "prev"), ("后一镜头", nxt, "next")):
             if not nb:
                 continue
             ns = nb["sel"]

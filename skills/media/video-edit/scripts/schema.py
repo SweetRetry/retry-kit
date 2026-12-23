@@ -5,7 +5,7 @@ KINDS = {
     "body":     "形体：脸融化或被拉长、五官粘连，多出或拉长的手指肢体，人、动物、道具粘在一起",
     "motion":   "运动：拖影、重影，脸和头发被糊成一团",
     "text":     "文字：屏幕、纸面、招牌上的字镜像、乱码、逐帧跳变",
-    "identity": "漂移：同一镜头里衣服、发型、脸、道具变了",
+    "identity": "漂移：同一镜头里衣服、发型、脸、道具变了，或前面已毁、后面又完好",
     "exposure": "曝光：一团白或近全黑，看不清主体",
     "physics":  "物理：悬空、穿模、不合重力",
     "nudity":   "裸露或衣着不雅。不能豁免",
@@ -51,29 +51,28 @@ lines    校对过的台词，选填。写了就整份替代 clips.json 里这�
     {"clip": "0", "in": 0.0, "out": 2.0, "why": "开场多停一拍"},
     {"clip": "5", "in": 10.4, "out": 17.6, "flip": true, "why": "水平翻转，和上一镜头同侧"},
     {"clip": "2", "in": 4.0, "out": 10.5, "speed": 1.25, "why": "压缩入画过程"},
-    {"clip": "5", "in": 12.0, "out": 14.0, "lag": 0.6, "sound": "voice", "why": "画面先切到听者，话说完"},
+    {"clip": "1", "in": 12.0, "out": 14.0, "lag": 0.6, "sound": "voice", "why": "画面先切到听者，话说完"},
     {"color": "white", "frames": 3, "why": "闪白，光爆接下一场"},
     {"gap": "近景，她把胶囊丢进嘴里，原地消失只剩睡衣落下", "dur": 1.5, "why": "素材里没有讲清胶囊作用的镜头"},
     {"clip": "3", "in": 17.0, "out": 17.5, "why": "拿起手机一瞬",
      "waive": {"coarse": "6fps 看过，17.5 前屏幕没亮"}}]},
   {"id": "B", "dissolve": 0.4, "match": "4", "beat": "…", "selects": [
     {"clip": "4", "in": 0.0, "out": 3.0, "zoom": [1.0, 1.08], "center": [0.5, 0.4], "why": "静止机位缓推，压向她的脸"},
-    {"clip": "7", "in": 2.0, "out": 5.0, "ramp": [[3.2, 1.0], [3.35, 0.3], [3.9, 0.3], [4.0, 1.2]],
+    {"clip": "7", "in": 2.0, "out": 5.0, "ramp": [[3.2, 1.0], [3.35, 0.5], [3.7, 0.5], [3.8, 1.2]],
      "shake": [{"at": 3.3, "dur": 0.4, "amp": 0.015}], "hold": 0.5, "why": "拳头落下时骤慢，震一下，收尾定格",
-     "waive": {"slow": "6fps 看过 3.3-3.9，手指完整"}}]}],
+     "waive": {"slow": "6fps 看过 3.2-3.8，手指完整"}}]}],
  "unused": {"6": "3 的备选，鱼眼段脸部融化"},
  "sound": "voice",
  "audio": [{"file": "music/bgm.mp3", "from": "A", "to": "F", "gain": -14, "fade": 1.0, "duck": 8,
             "why": "全片一条 BGM 盖住各条素材自带的音乐"}],
  "look": {"lut": "looks/film.cube", "contrast": 1.06, "saturation": 0.92, "temperature": 6200,
-          "shadows": [-0.04, 0, 0.05], "highlights": [0.04, 0.01, -0.03], "vignette": 0.3, "grain": 6,
-          "deflicker": true},
+          "shadows": [-0.04, 0, 0.05], "highlights": [0.04, 0.01, -0.03], "vignette": 0.3, "grain": 6},
  "subs": {"size": 0.045, "margin": 0.08},
  "titles": [{"text": "片名", "from": "A", "offset": 0.5, "dur": 2.5, "pos": [0.5, 0.42], "size": 0.1, "fade": 0.4,
              "why": "开场镜头稳住之后出片名"}],
  "fade_in": 0.3, "fade_out": 0.8, "lufs": -16}
 
-scenes   一场一个拍点，按叙事顺序。beat 必填，观众在这一场必须得到的一件事，一句话。
+scenes   一场一个拍点，按呈现顺序，也就是观众看到的先后，不必是事情发生的先后。beat 必填，观众在这一场必须得到的一件事，一句话。
          场内选段之间硬切。dissolve 是从上一场叠化进本场的秒数，缺省硬切。
 selects  素材选段：clip、in、out（素材内的秒）、why 必填。flip 水平翻转，speed 倍速。
          色帧：color（white 或 black）加 frames，作闪白或黑场停顿。
