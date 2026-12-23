@@ -24,7 +24,7 @@
 
 ## 2. 图标库
 
-- 沿用项目已安装的图标库。未安装时默认用 `lucide-react`（shadcn `components.json` 的默认值）。需要缺失图形或多档字重时，改用 Phosphor（`@phosphor-icons/react`）。一个项目只用一个图标库，品牌 Logo 除外。
+- 沿用项目已安装的图标库。未安装时默认用 `lucide-react`（shadcn `components.json` 的默认值）。需要缺失图形或多档字重时，改用 Phosphor（`@phosphor-icons/react`）。应用代码只用一个图标库，组件库自带的图标与品牌 Logo 除外。
 - 全应用统一图标风格与笔画权重（线性图标统一 `strokeWidth`，多权重或面性图标统一既定档位），只靠激活与常态切换表达选中变化，不在同级混用多种画风。
 - 图标颜色继承 `currentColor`，随文字 Token 变化。状态图标使用语义 Token（如 `text-destructive`）。
 - 图标尺寸跟随相邻文字：`text-sm` 配 `size-4`，`text-xs` 配 `size-3.5`。组件库变体已统一 svg 尺寸时，调用点不重复写尺寸。
