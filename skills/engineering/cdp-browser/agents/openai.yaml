@@ -1,0 +1,7 @@
+interface:
+  display_name: "CDP Browser"
+  short_description: "按是否需要登录态选择用户日常浏览器或独立浏览器，一段脚本完成一串操作，常驻连接，在后台运行不抢焦点"
+  default_prompt: "使用 $cdp-browser 完成这个网页任务：需要我的登录态就接入我的日常浏览器，否则用独立浏览器，全程在后台操作，做完关掉自己打开的标签。"
+
+policy:
+  allow_implicit_invocation: true
