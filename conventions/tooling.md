@@ -39,12 +39,12 @@
 
 ## 门禁
 
-`pnpm verify` 是唯一的全量验证入口，依次跑格式、lint、规则检查、Markdown、typecheck、test、build、knip。
+`pnpm verify` 是唯一的全量验证入口，跑格式、lint、规则检查、Markdown、typecheck、test、build、knip，互不依赖的并行。
 
 - 规则检查只放零判断余地的机械门禁，其余交给验收与评审，不写启发式正则。
-- 会误报的信号（复杂度、嵌套深度、参数个数、改动热点、修复次数、同改）只用来给评审排阅读顺序，不阻断；量法见 `simplify-code` skill。
+- 会误报的信号（复杂度、嵌套深度、参数个数、改动热点、修复次数、同改）只用来给评审排阅读顺序，不阻断。圈复杂度把并列的条件渲染与平铺的 `switch` 也算进去，超过阈值先看能否用类型、查表或提前返回去掉分支，不为降数字切出只用一次的函数。
 - 报错写明怎么改，只写禁止会让 Agent 换一种方式绕过。
-- 存量违规多时用棘轮：按文件记录现有数量，新增就失败，减少后锁定更低的基线。
+- 新增规则时存量少就一次修完，不设基线；存量多时用棘轮：按文件记录现有数量，新增就失败，减少后锁定更低的基线。
 - 豁免只对一行生效，写明规则名与理由。
 - 每改一步跑 `vp check --fix` 与 `vp test run --since-last-run`，宣布完成前跑一次 `pnpm verify`；多个 Agent 并行时，全部结束后只跑一次。
   - `vp check` 不传路径，只传改动文件会漏掉调用方的类型错误。
@@ -57,24 +57,25 @@
 
 ## 规则与 codemod
 
-机械约束落在能表达它的最低一级，不越级：
+机械约束落在能表达它的最低一级，不越级。可运行的起点在 [examples/](examples/)，复制到项目后按工程调整：
 
 1. oxlint 现成规则（含 `@shadcn/lint`）能判定的直接开启，例如循环依赖与[禁用 effect](rules/effects.md)。漏掉的 Promise 用类型感知规则 `typescript/no-floating-promises` 与 `typescript/no-misused-promises` 拦，后者在 React 项目设 `{ checksConditionals: false, checksVoidReturn: { attributes: false } }`，否则会误报 `ReactNode` 的真假判断与 async 事件处理函数。
 2. 单个语法形状的禁止或批量改写写成 ast-grep 规则，例如 Zod v3 的格式链。豁免用 `ast-grep-ignore` 并写明规则名。
-3. 需要跨节点计数或跨文件汇总的检查用 oxc-parser 写进 `scripts/`，例如棘轮基线与注释计数。
+3. 单文件内要看上下文的写成 oxlint `jsPlugins` 规则，例如吞掉错误的 `catch`；需要计数或跨文件汇总的检查用 oxc-parser 写进 `scripts/`，例如棘轮基线。
 4. 判定或改写依赖类型与符号引用时才用 ts-morph，例如跨文件重命名、移动导出、按参数类型改调用。
 
+- 修过的 bug 能用语法形状描述、又可能再写出来时，写成规则，配一个该拦、一个该放的用例。只在本项目成立的规则留在本项目。
 - 查调用点与代码形状用 ast-grep，不用文本 grep 拼正则。
 - 只写不读按同一顺序拦。tsc `noUnusedLocals`、oxlint `no-unused-vars` 与 `no-unused-private-class-members` 管局部变量和私有字段，另开默认关闭的 `no-useless-assignment` 拦被覆盖的赋值；`const [, setX] = useState()` 这类形状写 ast-grep 规则。跨文件的类型属性用 ts-morph 按引用的 `isWriteAccess` 出报告，只排评审顺序，不阻断，因为序列化、落库与第三方库的读取不留引用。
 - ts-morph 只写 codemod 与报告，不进 `pnpm verify`。它加载整个项目的类型，慢；自带的是 JS 版 TypeScript 6，类型结论可能与 TS 7 原生 `tsc` 不一致，codemod 跑完用项目 `tsc` 复核。
 - codemod 一次迁移全部调用方，与它产出的改动同一个 PR 提交，评审可以重跑。
 
-## 文件体积
+## 文件与目录体积
 
-Agent 按文件整体读入与改写，单文件越大越占上下文、越容易改出遗漏。5000 token、500 行是前端 TS 项目的起点，按语言与工程实测调整。
+Agent 先列目录找文件，再整体读入与改写。一层平铺越多，越要逐个打开才能分辨；单文件越大越占上下文、越容易改出遗漏。单文件 5000 token、500 行，一层目录 10 个源文件，是前端 TS 项目的起点，按语言与工程实测调整；Go 的目录就是包，拆分要多暴露接口，目录上限可以放宽。
 
-- token 是硬上限，超出阻断提交；行数是软上限，超出只警告。
-- token 用离线 tokenizer（`gpt-tokenizer` 的 `o200k_base`）计数，不调用模型 API。
+- token 与目录文件数是硬上限，超出阻断提交；行数是软上限，超出只警告。任何入库文件不超过 500 KB。
+- 计数口径见 [layout.js](examples/scripts/layout.js) 与 [size.js](examples/scripts/size.js)。目录上限是为了好找，同类文件并列、按名字就能找到的目录（组件库、示例、shadcn/ui 写入的组件）按目录豁免，不为凑数拆分。
 - 超限时按职责拆分文件，不靠压缩格式、删注释或改成长行绕过。
 
 ## Git hooks
@@ -83,7 +84,7 @@ hook 是 `pnpm verify` 的前置子集，不替代 CI。
 
 | 阶段 | 内容 |
 | --- | --- |
-| pre-commit | staged 文件跑 oxfmt 并重新入 stage，再跑 markdownlint、规则检查与文件体积检查 |
+| pre-commit | staged 文件跑 oxfmt 并重新入 stage，再跑 markdownlint、规则检查与体积检查 |
 | commit-msg | 英文 Conventional Commits，细则见 [rules/git.md](rules/git.md) |
 | pre-push | typecheck 与 test |
 

@@ -5,7 +5,7 @@
 ## 仓库结构
 
 - `skills/<领域>/<skill>/`：可单独安装的 skill。下文以 Skill 开头的各节只约束这里。
-- `conventions/`：技术选型与工程约定，不是 skill。每篇写清选什么与适用边界，同一能力只留一个方案，另一方案只在有不可替代的能力时保留并写明那项能力。
+- `conventions/`：技术选型与工程约定，不是 skill。每篇写清选什么与适用边界，同一能力只留一个方案，另一方案只在有不可替代的能力时保留并写明那项能力。机器能判断的约束写进 `conventions/examples/`，不写成文字。
 - skill 内不引用 `conventions/`：skill 单独安装后看不到它。
 - `global/AGENTS.md`：全局 Agent 指令的副本，不是生效文件。
 

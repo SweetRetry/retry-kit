@@ -24,13 +24,26 @@ DESIGN.md          设计规范
 ## 应用内的边界
 
 - 业务代码按产品领域归到 feature，看起来通用不是放进共享目录的理由；没有领域归属的代码才进共享目录。
+- `src/` 顶层目录用固定清单，从 `routes`、`features`、`components`、`hooks`、`lib`、`effects`、`server` 里取需要的。清单写在 [layout.js](examples/scripts/layout.js) 这类检查里，新增目录先改清单。
 - 依赖单向：路由组合 feature，feature 使用共享代码。反向导入与循环依赖一律不允许。
 - feature 之间只导入需要的部件，不导入对方的页面。
-- 一层目录平铺到难以一眼找到目标时，按职责分子目录。
+- 一层目录混着多种职责、难以按名字找到目标时，按职责分子目录，数量上限见[文件与目录体积](tooling.md#文件与目录体积)。
 
 ## 命名
 
 目录已表达领域时，文件名只写具体职责：`canvas-commands/generation-handlers.ts`，不写 `canvas-commands/canvas-command-generation-handlers.ts`。
+
+Agent 列目录、搜文件时必然读到路径，不一定读过规则文档。不知道就会改错的约束，优先放进路径。以下是默认，按项目取用：
+
+| 后缀 | 约束 | 靠什么保持为真 |
+| --- | --- | --- |
+| `.server.*`、`.client.*` | 只在服务端或浏览器运行；应用混有两种环境时才需要 | TanStack Start 的 import protection；Next.js 不认后缀，用 `import 'server-only'` 与 `'client-only'` |
+| `.functions.ts` | `createServerFn` 的定义处；server function 多到需要单独找时才分 | ast-grep 规则 |
+| `.gen.*` | 生成产物，改生成器而不改它 | 重新生成会覆盖，lint 与体积检查按后缀排除 |
+
+- 新增后缀前看两点：不知道它会不会改错，有没有检查让它保持为真。缺检查就先补检查，否则文件改了用途后会误导 Agent。`.hot.ts` 只在项目有专门针对它的性能检查时成立。
+- 环境约束用后缀还是 `server/` 目录看项目现状，同一仓库只用一种。新项目用后缀，框架默认就拦；已按目录分好的保留目录，不为统一改名，在 `importProtection.client.files` 列出 `**/*.server.*` 与 `**/server/**`，自定义值会覆盖默认值。
+- `createServerFn` 在客户端只剥掉 handler。同文件导出的辅助函数用到服务端模块时，用 `createServerOnlyFn` 包裹，否则服务端代码会进客户端包。
 
 ## 资料落点
 

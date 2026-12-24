@@ -1,0 +1,18 @@
+{
+  "name": "convention-examples",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "check:format": "vp fmt --check",
+    "check:lint": "vp lint",
+    "check:layout": "node scripts/layout.js",
+    "check:size": "node scripts/size.js",
+    "check:rules": "node --test scripts/lint/rules.test.js",
+    "verify": "pnpm run \"/^check:/\""
+  },
+  "devDependencies": {
+    "gpt-tokenizer": "^4.1.2",
+    "typescript": "^7.0.2",
+    "vite-plus": "^1.9.0"
+  }
+}
