@@ -1,6 +1,6 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
-import { nameOf, renderFull, renderSnapshot, roleOf } from './snapshot.mjs';
+import { nameOf, renderSnapshot, roleOf } from './snapshot.mjs';
 
 const ACTION_WAIT_MS = 5_000;
 const POLL_MS = 50;
@@ -259,9 +259,7 @@ export class Tab {
     return frames;
   }
 
-  async snap(target, options) { return renderFull(await this.fullText(target, options)); }
-
-  async fullText(target, { links } = {}) {
+  async snap(target, { links } = {}) {
     const { pending } = await this.settle();
     const scope = target && (await this.call('DOM.describeNode', { objectId: await this.#only(target) })).node.backendNodeId;
     const frames = await this.#frames();

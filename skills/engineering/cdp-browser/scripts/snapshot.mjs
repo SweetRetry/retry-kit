@@ -3,7 +3,6 @@ const INTERACTIVE = new Set(['button', 'textbox', 'searchbox', 'combobox', 'list
 const CONTAINER = new Set(['dialog', 'alertdialog', 'navigation', 'main', 'form', 'search', 'complementary', 'banner', 'contentinfo', 'table', 'grid', 'alert', 'status']);
 const INLINE = new Set(['strong', 'emphasis', 'mark', 'code', 'subscript', 'superscript', 'time', 'Abbr', 'LabelText']);
 const STATES = ['disabled', 'checked', 'pressed', 'expanded', 'selected', 'focused', 'invalid'];
-const MAX_CHARS = 8_000;
 const OUTLINE_CHARS = 2_500;
 const OUTLINE_LINE_CHARS = 160;
 const RUN_HEAD = 2;
@@ -47,7 +46,7 @@ export function renderSnapshot({ frames, scope, links }) {
     }
     if (role === 'link') {
       if (name && !/[\p{L}\p{N}]/u.test(name)) text += name;
-      else text += ' [' + (name || '无名链接') + ' @' + node.backendDOMNodeId + (links ? ' ' + propsOf(node).url : '') + '] ';
+      else text += ' [' + (name && name + ' ') + '@' + node.backendDOMNodeId + (links ? ' ' + propsOf(node).url : '') + '] ';
       return;
     }
     if (INTERACTIVE.has(role)) {
@@ -126,8 +125,6 @@ function truncate(text, limit) {
   const kept = text.slice(0, text.lastIndexOf('\n', limit));
   return kept + '\n（已截断，显示 ' + kept.split('\n').length + ' / ' + text.split('\n').length + ' 行。用 snap("选择器") 看局部，或用 eval 直接取数据）';
 }
-
-export const renderFull = (snapshot) => truncate(snapshot, MAX_CHARS);
 
 const isLandmarkLine = (line) => /^ *(#+ |[a-z]+( ".*")?$)/.test(line);
 const hasControl = (line) => /(^| )(textbox|searchbox|combobox|checkbox|radio|switch|slider|spinbutton|button|tab|editor|iframe) "/.test(line);

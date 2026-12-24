@@ -1,5 +1,6 @@
 #!/usr/bin/env node
-import fs, { existsSync, readFileSync } from 'node:fs';
+import fs, { existsSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Script } from 'node:vm';
 import { BROWSERS, dailyBrowser, defaultBundleId } from './browsers.mjs';
@@ -15,6 +16,7 @@ const USAGE = `用法：
   node cdp.mjs stop <isolated | ${Object.keys(BROWSERS).join(' | ')}>`;
 const MAX_FINAL_SNAPSHOTS = 3;
 const MAX_URL_CHARS = 150;
+const MAX_OUTPUT_CHARS = 8_000;
 const LOCAL_ADDRESS = /^(file:|https?:\/\/(localhost|[\w-]+\.localhost|127\.|0\.0\.0\.0|\[::1\]))/;
 
 function createSession(output) {
@@ -73,12 +75,29 @@ function compact(value) {
   const columns = [...new Set(value.flatMap(Object.keys))];
   return [columns, ...value.map((row) => columns.map((c) => cell(row[c])))].map((r) => r.join('\t')).join('\n');
 }
-const show = (...values) => console.log(values.map(compact).join(' '));
+
+function fit(text) {
+  if (text.length <= MAX_OUTPUT_CHARS) return text;
+  const file = join(mkdtempSync(join(tmpdir(), 'cdp-browser-')), 'output.txt');
+  writeFileSync(file, text);
+  const lineEnd = text.lastIndexOf('\n', MAX_OUTPUT_CHARS);
+  const kept = text.slice(0, lineEnd > MAX_OUTPUT_CHARS / 2 ? lineEnd : MAX_OUTPUT_CHARS);
+  return kept + '\n（已显示 ' + kept.length + ' / ' + text.length + ' 字，全文在 ' + file + '）';
+}
+
+const isMultiline = (v) => typeof v === 'string' && v.includes('\n');
+function render(value) {
+  if (value && typeof value === 'object' && Object.values(value).some(isMultiline)) {
+    return Object.entries(value).map(([key, v]) => key + ':\n' + render(v)).join('\n');
+  }
+  return fit(compact(value));
+}
+const show = (...values) => console.log(values.map(render).join(' '));
 
 async function describe(tab, withSnapshot) {
   const lines = [];
   try {
-    const snapshot = withSnapshot && (await tab.fullText());
+    const snapshot = withSnapshot && (await tab.snap());
     const { url, title } = await tab.eval(() => ({ url: location.href, title: document.title }));
     lines.push('[' + tab.id + '] ' + title + '  ' + (url.length > MAX_URL_CHARS ? url.slice(0, MAX_URL_CHARS) + '…' : url));
     if (withSnapshot) {

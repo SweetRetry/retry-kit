@@ -35,7 +35,7 @@ export function dailyBrowser() {
   const name = Object.keys(BROWSERS).find((k) => BROWSERS[k].bundleId === bundleId);
   if (name) return name;
   const installed = Object.keys(BROWSERS).filter((k) => executable(BROWSERS[k]));
-  throw new Error('用户的默认浏览器是 ' + bundleId + '，不支持 CDP。问用户目标网站在哪个浏览器登录过，再用 --user=<名称> 指定。已安装的可选项：' + (installed.join('、') || '无'));
+  throw new Error('用户的默认浏览器是 ' + bundleId + '，不支持 CDP。问用户目标网站在哪个浏览器登录过，再用 browser("名称") 指定。已安装的可选项：' + (installed.join('、') || '无'));
 }
 
 export function debugEndpoint(name) {
