@@ -44,6 +44,21 @@
 - 连 Supabase 时，常驻进程用 session pooler（5432）或 direct，无服务器环境用 transaction pooler（6543）并关闭预处理语句。
 - 集成测试缺少连接配置就跳过，不自行启动容器。
 
+## DuckDB
+
+默认不用。它是分析引擎，不是业务库，只在以下情况引入：
+
+- 用 SQL 直接查 CSV、JSON、Parquet 文件，或把这些文件与 PostgreSQL 联查。
+- 报表的大范围扫描与聚合已拖慢业务库，加索引或物化视图仍不够。先导出为 Parquet，再用 DuckDB 查。
+
+引入后：
+
+- Node 用 `@duckdb/node-api`，不用已弃用的 `duckdb` 包。它是原生模块，不能在 Workers 里运行，Cloudflare 项目只在本地脚本或 CI 里用。
+- 进程之间共享 Parquet，不共享 `.duckdb` 文件：一个进程以读写模式打开后，其他进程连只读都打不开。需要多进程写入时用 PostgreSQL，不为此架设 Quack 服务。
+- 库里的表都能从源数据重建，不进 Drizzle schema 与 migration。
+- 连业务库用 `ATTACH ... (TYPE postgres, READ_ONLY)`，凭据走环境变量或 DuckDB secret，不写进连接串，连接失败时报错可能带出完整连接串。
+- DuckDB 的 SQL 能读写本机文件和访问网络，不执行用户或模型生成的 SQL，除非放在隔离环境里。
+
 ## pg-boss
 
 - 选它是因为入队能和业务写入放在同一个事务里，事务内传 `{ db: fromDrizzle(tx, sql) }`。
