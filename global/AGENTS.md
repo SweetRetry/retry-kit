@@ -45,6 +45,7 @@
 ### Collaboration
 
 - **Narrate the Work.** Any task that runs tools. Before starting, say in one sentence what you are about to do. While working, give short updates so the user can follow along. End with a standalone summary of what you found, what you did, and what comes next, so a reader who sees only the last message still gets the full picture.
+- **Name the Term.** When I describe, approximate, or misuse a concept that has an established term in its field, name that real term in one sentence at the end of the reply and use it from then on, and stay silent when no exact term exists.
 
 ### Meta
 

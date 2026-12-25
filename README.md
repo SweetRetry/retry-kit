@@ -7,7 +7,6 @@ Retry 的个人工具箱：面向 Agent 的可复用 skill，以及技术选型�
 ```text
 skills/            Agent skill，按职责领域分组
   engineering/     代码质量审查、Agent 就绪审计、Web 性能与浏览器操作
-  learning/        对话中的术语学习
   media/           AIGC 图片与视频创作
   research/        联网调研
   web-design/      界面设计、文案与原型
@@ -18,7 +17,7 @@ global/            全局 Agent 指令的副本
 
 ## Skills
 
-除 `cdp-browser`、`name-domain-terms`、`fast-research`、`brand-system`、`sass-ux-writing` 与 `ui-prototyping` 会按任务自动触发外，其余都只能显式调用。
+除 `cdp-browser`、`fast-research`、`brand-system`、`sass-ux-writing` 与 `ui-prototyping` 会按任务自动触发外，其余都只能显式调用。
 
 ### Engineering
 
@@ -29,10 +28,6 @@ global/            全局 Agent 指令的副本
 - `web-perf`：在生产构建上定基线，把不达标的 Core Web Vitals 拆到阶段定位瓶颈，从分包、依赖、压缩缓存、资源优先级与主线程中选杠杆，逐项前后对比；脚本跑 Lighthouse 中位数并按 sourcemap 把产物体积归到依赖包。
 - `agent-readiness`：审计仓库能否让 Agent 不靠人盯就交付，脚本盘点会被照抄的抑制与吞错、测试依赖的被忽略夹具、回滚与修复痕迹和规则文件里的失效引用，在新 clone 里冷启动实测，按约束层级把反复出现的纠正上推进 API、类型与门禁，并以现用模型为基准给每条 Agent 规则判上推、改写、保留或删除。
 - `cdp-browser`：通过 CDP 操作真实浏览器，需要登录态时接入用户的系统默认浏览器，否则用独立无头浏览器；一段脚本完成一串操作并返回精简的页面快照，常驻进程用心跳保持一条连接，只需授权一次，在隐藏标签里操作，不抢焦点与标签。
-
-### Learning
-
-- `name-domain-terms`：用户用自己的话描述、逼近或误用专业名词时，主动说出术语、给出一句话定义与差别，之后沿用。
 
 ### Media
 
