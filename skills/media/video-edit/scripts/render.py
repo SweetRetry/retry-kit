@@ -1,15 +1,15 @@
 """render：逐段出画面（变速、运镜、色彩匹配），叠化拼接，全片调色和质感，混音，出成片报告。"""
 import array, glob, json, math, os, re, shutil, statistics
-from common import (EPS, GAIN_CAP, HANDLE, REF_LUFS, SEAM_ALIKE, SEAM_JUMP, SHEET_BUDGET, Ws, decode16k, die, frames_of,
+from common import (EPS, GAIN_CAP, HANDLE, PEAK, REF_LUFS, SEAM_ALIKE, SEAM_JUMP, SHEET_BUDGET, Ws, audio_duration, decode16k, die, frame_rate, frames_of,
     grid_note, integrated_lufs, jdump, jload, latest_cut, lines_of, make_sheets, out_at, pieces, probe, resolve,
-    rms_db, run, sha1)
+    rms_db, run, sha1, sound_note, sound_sheets)
 from analyze import pixel_stats
 from rules import anchor_span, check_edl, grade_of, sound_of, zoom_of
 from text import burn, find_browser, layout, text_plan, write_srt
 
-def ramp_pts(sel):
-    """setpts 表达式：输入帧时间 T（从入点算起）到成片时间，和 pieces 的积分一致。"""
-    S, expr = f"(T+{sel['in']:.4f})", None
+def ramp_pts(sel, start):
+    """setpts 表达式：输入帧时间 T（从素材的 start 秒算起）到成片时间，和 pieces 的积分一致。"""
+    S, expr = f"(T+{start:.6f})", None
     for a, b, va, vb, o in reversed(pieces(sel)):
         e = f"{o:.6f}+(" + (f"({S}-{a:.4f})/{va:.6f}" if abs(vb - va) < EPS else
                            f"{(b - a) / (vb - va):.6f}*log(({va:.6f}+{(vb - va) / (b - a):.6f}*({S}-{a:.4f}))/{va:.6f})") + ")"
@@ -40,7 +40,7 @@ def camera(sel, T):
     q = dict(x0=x, y0=y, x1=xr, y1=y, x2=x, y2=yb, x3=xr, y3=yb)
     return ["perspective=" + ":".join(f"{k}='{v}'" for k, v in q.items()) + ":interpolation=cubic:eval=frame"]
 
-def seg_video(ws, it, out, T, look):
+def seg_video(ws, it, f, out, T, look):
     sel = it["sel"]
     n = frames_of(sel, T["fps"])
     W, H, F = T["width"], T["height"], T["fps"]
@@ -49,21 +49,24 @@ def seg_video(ws, it, out, T, look):
         run(["ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", f"color=c={sel.get('color', 'gray')}:s={W}x{H}:r={F}",
              "-frames:v", str(n)] + enc)
         return
+    # 入出点都提前半帧去取，帧时间的取整误差不会让首尾多一帧或少一帧
+    half = 0.5 / frame_rate(f)
+    start = max(0.0, sel["in"] - half)
     g = it.get("grade")
     vf = (["hflip"] if sel.get("flip") else []) + (["deflicker=size=5:mode=pm"] if look.get("deflicker") else []) + \
-         [ramp_pts(sel)] + ([g[0]] if g else []) + \
+         [ramp_pts(sel, start)] + ([g[0]] if g else []) + \
          [f"fps={F}", f"scale={W}:{H}:force_original_aspect_ratio=decrease:flags=lanczos",
           f"pad={W}:{H}:(ow-iw)/2:(oh-ih)/2", "setsar=1"] + camera(sel, T) + \
          [f"tpad=stop_mode=clone:stop_duration={sel.get('hold', 0.0) + 2 / F:.4f}"]   # 定格，顺带补齐末尾差的一两帧
-    run(["ffmpeg", "-v", "error", "-y", "-ss", f"{sel['in']:.3f}", "-t", f"{sel['out'] - sel['in']:.3f}",
+    run(["ffmpeg", "-v", "error", "-y", "-ss", f"{start:.6f}", "-t", f"{sel['out'] - half - start:.6f}",
          "-i", ws.src(sel["clip"]), "-vf", ",".join(vf), "-frames:v", str(n)] + enc)
 
-def build_block(ws, k, its, tmp, T, look):
+def build_block(ws, k, its, facts, tmp, T, look):
     """一组硬切相连的选段，画面直接拼接。"""
     vs = []
     for i, it in enumerate(its):
         vs.append(f"{tmp}/b{k}v{i:02d}.mp4")
-        seg_video(ws, it, vs[-1], T, look)
+        seg_video(ws, it, facts.get(it["sel"].get("clip")), vs[-1], T, look)
         it["file"] = vs[-1]
     with open(f"{tmp}/b{k}.txt", "w") as f:
         f.write("".join(f"file '{v}'\n" for v in vs))
@@ -110,9 +113,6 @@ def sync_placements(ws, edl, flat, facts, fps):
                     "fo": 2 * HANDLE if hard_out or lag else (nxt or {}).get("dissolve") or 0.0,
                     "gain": norm_gain(lufs) + s.get("gain", 0.0)})
     return out
-
-def audio_duration(path):
-    return float(run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", path]).stdout)
 
 def layer_placements(ws, edl, flat, fps, total, speech):
     out = []
@@ -247,9 +247,9 @@ def cmd_render(a):
     look = edl.get("look") or {}
     if look.get("lut"):
         shutil.copy(resolve(ws.dir, look["lut"]), f"{tmp}/look.cube")
-    built = [build_block(ws, k, b, tmp, T, look) for k, b in enumerate(blocks)]
+    built = [build_block(ws, k, b, facts, tmp, T, look) for k, b in enumerate(blocks)]
     grades = grade_report(flat, facts, T)
-    fi, fo = edl.get("fade_in", 0.3), edl.get("fade_out", 0.8)
+    fi, fo = edl.get("fade_in", 0.0), edl.get("fade_out", 0.0)
     lines = cut_lines(flat, facts, log, edl)
     plan = text_plan(edl, flat, lines, ws.fps, total, ws.dir)
     placements = sync_placements(ws, edl, flat, facts, ws.fps)
@@ -270,17 +270,19 @@ def cmd_render(a):
         ["-pix_fmt", "yuv420p", "-c:a", "pcm_s16le", mix], cwd=tmp)
 
     target = edl.get("lufs", -16)
-    ln = f"loudnorm=I={target}:TP=-1.5:LRA=11"
-    err = run(["ffmpeg", "-hide_banner", "-i", mix, "-vn", "-af", ln + ":print_format=json", "-f", "null", "-"]).stderr
+    err = run(["ffmpeg", "-hide_banner", "-i", mix, "-vn", "-af", "loudnorm=print_format=json", "-f", "null", "-"]).stderr
     m = json.loads(err[err.rindex("{"):err.rindex("}") + 1])
-    ln2 = (f"{ln}:measured_I={m['input_i']}:measured_TP={m['input_tp']}:measured_LRA={m['input_lra']}"
-           f":measured_thresh={m['input_thresh']}:offset={m['target_offset']}:linear=true")
+    # 全片一个固定增益，超过峰值上限的只限幅。loudnorm 在增益不够时会自动改成逐段压缩，把素材的轻重拉平
+    gain = target - float(m["input_i"])
+    limited = max(0.0, float(m["input_tp"]) + gain - PEAK) if math.isfinite(gain) else 0.0
+    level = f"volume={gain:.2f}dB" + (f",aresample=192000,alimiter=limit={10 ** (PEAK / 20):.4f}:level=false:latency=true,aresample=48000"
+                                      if limited else "")
     last = latest_cut(ws)   # 版本号跟报告走，渲染失败留下的半成品会被覆盖
     n = 1 + (int(re.search(r"v(\d+)\.json$", last).group(1)) if last else 0)
     out = ws.p("cuts", f"v{n}.mp4")
     clean = ws.p("cuts", f"v{n}_clean.mp4") if plan else out   # 有文字时留一份无字母版，出别的画幅时文字重新排
     os.makedirs(os.path.dirname(out), exist_ok=True)
-    run(["ffmpeg", "-v", "error", "-y", "-i", mix] + (["-af", ln2] if m["input_i"] != "-inf" else []) + ["-c:v", "copy", "-c:a", "aac", "-b:a", "192k",
+    run(["ffmpeg", "-v", "error", "-y", "-i", mix] + (["-af", level] if math.isfinite(gain) else []) + ["-c:v", "copy", "-c:a", "aac", "-b:a", "192k",
          "-movflags", "+faststart", clean])
     W, H = T["width"], T["height"]
     if plan:
@@ -293,6 +295,7 @@ def cmd_render(a):
     sheets, cols, rows = make_sheets(out, ws.p("cuts", f"v{n}_sheet"), 1, W, H, tile_w=240 if W >= H else 160)
     seams, seam_rows = seam_sheets(out, ws.p("cuts", f"v{n}_seams"), flat, T)
     lines = [{k: v for k, v in l.items() if k not in ("key", "t_end")} for l in lines]
+    sound_imgs = sound_sheets(out, ws.p("cuts", f"v{n}_sound"), total, [it["t"] for it in flat[1:]])
     jumps = seam_jumps(out, flat)
     alike = seam_alike(clean, flat, T["fps"])
     loud = [j for j in jumps if j["jump"] >= SEAM_JUMP]
@@ -301,10 +304,10 @@ def cmd_render(a):
         f.write(f"成片台词表。时间是成片里的秒。触点图{grid_note(0, 1, cols, rows)}\n\n")
         f.write("".join(f"{l['t']:7.2f}  {l['text']}\n" for l in lines) or "（没有台词）\n")
     rep = {"out": out, "edl_sha1": sha1(ws.p("edl.json")), "duration": probe(out)["duration"], "expected": total,
-           "lufs": integrated_lufs(out), "target_lufs": target, "size": f"{W}x{H}", "fps": T["fps"],
+           "lufs": integrated_lufs(out), "target_lufs": target, "peak_limited": round(limited, 1), "size": f"{W}x{H}", "fps": T["fps"],
            "clean": clean, "srt": srt, "text": plan,
            "sheets": sheets, "sheet_grid": grid_note(0, 1, cols, rows),
-           "seams": seams, "seam_rows": seam_rows, "lines": lines_txt, "seam_jumps": jumps, "seam_alike": alike,
+           "seams": seams, "seam_rows": seam_rows, "lines": lines_txt, "sound_sheets": sound_imgs, "seam_jumps": jumps, "seam_alike": alike,
            "grade": grades,
            "sound": [{k: (round(v, 3) if isinstance(v, float) else v) for k, v in p.items() if k not in ("src", "duck")}
                      for p in placements],
@@ -313,9 +316,10 @@ def cmd_render(a):
                          "focus": it["sel"].get("focus")} for it in flat]}
     jdump(rep, ws.p("cuts", f"v{n}.json"))
     drift = rep["duration"] - total
-    print(f"{out}\n  {rep['duration']}s（预计 {total}s，差 {drift:+.2f}s）  {rep['lufs']} LUFS（目标 {target}）")
+    print(f"{out}\n  {rep['duration']}s（预计 {total}s，差 {drift:+.2f}s）  {rep['lufs']} LUFS（目标 {target}）" + (f"，最高的峰值压了 {limited:.1f} dB" if limited else ""))
     print(f"  整片触点图 {len(sheets)} 张，{rep['sheet_grid']}")
     print(f"  剪点图 {len(seams)} 张，每行一个剪点：出点前两帧 | 入点后两帧，行与剪点的对应见 vN.json 的 seam_rows")
+    print(f"  成片声音图 {len(sound_imgs)} 张，{sound_note()}，红线是剪点")
     print(f"  成片台词表 {lines_txt}" + (f"，字幕文件 {srt}" if srt else ""))
     if plan:
         subs_n = sum(1 for p in plan if p["kind"] == "sub")
@@ -331,7 +335,7 @@ def cmd_render(a):
     same = [x for x in alike if x["alike"] >= SEAM_ALIKE]
     print(f"  剪点两侧构图相近（相似度 ≥ {SEAM_ALIKE:g}）的 {len(same)} 处，对着剪点图确认，是同一构图就按 craft 的接缝改：" +
           "，".join(f"{x['t']:.2f}s 进 {x['at']} {x['alike']}" for x in same))
-    print("\n".join(f"  {s}" for s in sheets + seams))
+    print("\n".join(f"  {s}" for s in sheets + seams + sound_imgs))
 
 def grade_report(flat, facts, T):
     """色彩匹配前后，段均值和基准均值的 RGB 距离。after 量的是渲染出的段，不是算出来的。"""

@@ -1,5 +1,5 @@
 """字幕和标题：文字写成 HTML，无头浏览器排版并截成透明 PNG，ffmpeg 按时间叠到画面上。成片和各画幅版本共用同一份文字计划。"""
-import html, json, os, re, shutil
+import html, json, math, os, re, shutil
 from common import die, resolve, run
 from rules import anchor_span, subs_of
 
@@ -36,14 +36,14 @@ def text_plan(edl, flat, lines, fps, total, base):
             if end - l["t"] > 0.05 and l["text"].strip():
                 plan.append({"kind": "sub", "t": l["t"], "end": round(end, 2), "text": l["text"].strip(),
                              "size": st.get("size", 0.045), "margin": st.get("margin", 0.08),
-                             "color": st.get("color", "#FFFFFF"), "font": font})
+                             "color": st.get("color", "#FFFFFF"), "stroke": st.get("stroke", 0.07), "font": font})
     for L in edl.get("titles") or []:
         a, b = anchor_span(flat, L["from"], fps)
         t = a + L.get("offset", 0.0)
         end = min(total, t + L["dur"] if "dur" in L else anchor_span(flat, L["to"], fps)[1] if "to" in L else b)
         plan.append({"kind": "title", "t": round(t, 3), "end": round(end, 3), "text": L["text"],
                      "pos": L.get("pos", [0.5, 0.5]), "size": L.get("size", 0.08), "fade": L.get("fade", 0.3),
-                     "color": L.get("color", "#FFFFFF"), "font": font_of(L.get("font"), base)})
+                     "color": L.get("color", "#FFFFFF"), "stroke": L.get("stroke", 0.0), "font": font_of(L.get("font"), base)})
     return plan
 
 def write_srt(lines, total, path):
@@ -79,19 +79,22 @@ def browse(browser, tmp, page, w, h, shot=None):
     return json.loads(html.unescape(m.group(1)))
 
 def styled(plan, H):
-    """每条文字的字号、描边、行高，和页面开头的样式表。带字体文件的条目各用一个 @font-face。"""
+    """每条文字的字号、描边或投影、行高，和页面开头的样式表。带字体文件的条目各用一个 @font-face。pad 是给描边和投影留的边。"""
     css = ["html,body{margin:0;background:transparent}",
            ".b{position:absolute;left:0;box-sizing:border-box;font-weight:600;text-align:center;"
            "paint-order:stroke fill;-webkit-text-stroke-color:#000;line-break:strict;overflow-wrap:anywhere}"]
     st = []
     for k, it in enumerate(plan):
         px = max(12, round(it["size"] * H))
-        sw, fam = max(2, round(px * 0.07)), FAMILY
+        stroke, fam = it.get("stroke", 0.07), FAMILY   # 早期版本的成片报告没有 stroke
+        sw = max(2, round(px * stroke)) if stroke else 0
+        edge = f"-webkit-text-stroke-width:{2 * sw}px" if sw else \
+               f"text-shadow:0 {px * 0.02:.1f}px {px * 0.06:.1f}px rgba(0,0,0,.45),0 0 {px * 0.35:.1f}px rgba(0,0,0,.35)"
         if it.get("font") and it["font"].lower().endswith(FONT_FILES):
             css.append(f"@font-face{{font-family:f{k};src:url('file://{os.path.abspath(it['font'])}')}}")
             fam = f"f{k},{FAMILY}"
-        st.append({"sw": sw, "lh": round(px * 1.45), "css": f"font-family:{fam};font-size:{px}px;line-height:{round(px * 1.45)}px;"
-                   f"color:{it['color']};-webkit-text-stroke-width:{2 * sw}px"})
+        st.append({"pad": 2 * sw or math.ceil(px * 0.4), "lh": round(px * 1.45), "css": f"font-family:{fam};font-size:{px}px;line-height:{round(px * 1.45)}px;"
+                   f"color:{it['color']};{edge}"})
     return "<!doctype html><meta charset=\"utf-8\"><style>" + "".join(css) + "</style>", st
 
 def layout(plan, W, H, tmp):
@@ -112,7 +115,7 @@ def layout(plan, W, H, tmp):
     for k, (it, s, rows) in enumerate(zip(plan, st, measured)):
         rows = rows or [{"s": "", "w": 0}]
         for j, c in enumerate([rows] if it["kind"] == "title" else [rows[i:i + SUB_ROWS] for i in range(0, len(rows), SUB_ROWS)]):
-            w, h = max(r["w"] for r in c) + 4 * s["sw"], len(c) * s["lh"] + 4 * s["sw"]
+            w, h = max(r["w"] for r in c) + 2 * s["pad"], len(c) * s["lh"] + 2 * s["pad"]
             blocks.append({"k": k, "j": j, "rows": [r["s"] for r in c], "w": w + w % 2, "h": h + h % 2, "s": s})
     sheets, y = [[]], 0
     for b in blocks:
@@ -124,7 +127,7 @@ def layout(plan, W, H, tmp):
     for n, sheet in enumerate(sheets):
         page, shot = f"{tmp}/text_sheet{n}.html", f"{tmp}/text_sheet{n}.png"
         with open(page, "w") as f:
-            f.write(head + "".join(f'<div class="b" style="top:{b["y"]}px;width:{b["w"]}px;height:{b["h"]}px;padding-top:{2 * b["s"]["sw"]}px;'
+            f.write(head + "".join(f'<div class="b" style="top:{b["y"]}px;width:{b["w"]}px;height:{b["h"]}px;padding-top:{b["s"]["pad"]}px;'
                                    f'white-space:pre;{b["s"]["css"]}">{"<br>".join(html.escape(r) for r in b["rows"])}</div>' for b in sheet))
         browse(browser, tmp, page, max(b["w"] for b in sheet), sheet[-1]["y"] + sheet[-1]["h"], shot)
         for b in sheet:
@@ -134,10 +137,10 @@ def layout(plan, W, H, tmp):
     for k, it in enumerate(plan):
         mine = [b for b in blocks if b["k"] == k]
         if it["kind"] == "title":
-            b = mine[0]
+            b, p = mine[0], mine[0]["s"]["pad"]   # 留边可以出画，字不能
             x, y = round(it["pos"][0] * W - b["w"] / 2), round(it["pos"][1] * H - b["h"] / 2)
             out.append({"file": b["file"], "t": it["t"], "end": it["end"], "fade": it["fade"],
-                        "x": max(0, min(W - b["w"], x)), "y": max(0, min(H - b["h"], y))})
+                        "x": max(-p, min(W - b["w"] + p, x)), "y": max(-p, min(H - b["h"] + p, y))})
             continue
         chars, t = sum(len("".join(b["rows"])) for b in mine) or 1, it["t"]   # 一句话拆成几条时，按字数分时长
         for j, b in enumerate(mine):

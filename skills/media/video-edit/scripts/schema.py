@@ -16,11 +16,11 @@ EDL_KEYS = {"scenes", "unused", "sound", "audio", "fade_in", "fade_out", "lufs",
 SCENE_KEYS = {"id", "beat", "dissolve", "selects", "match"}
 SELECT_KEYS = {"clip", "in", "out", "why", "flip", "speed", "waive", "color", "frames", "gap", "dur",
                "sound", "lead", "lag", "gain", "ramp", "hold", "zoom", "center", "shake", "match", "focus"}
-LOOK_KEYS = {"lut", "contrast", "saturation", "gamma", "temperature", "shadows", "highlights",
+LOOK_KEYS = {"why", "lut", "contrast", "saturation", "gamma", "temperature", "shadows", "highlights",
              "vignette", "grain", "deflicker"}
 LAYER_KEYS = {"file", "from", "to", "offset", "in", "gain", "fade", "duck", "why"}
-SUBS_KEYS = {"size", "margin", "color", "font"}
-TITLE_KEYS = {"text", "from", "to", "offset", "dur", "pos", "size", "fade", "color", "font", "why"}
+SUBS_KEYS = {"size", "margin", "color", "font", "stroke"}
+TITLE_KEYS = {"text", "from", "to", "offset", "dur", "pos", "size", "fade", "color", "font", "stroke", "why"}
 LINE_KEYS = {"t0", "t1", "text"}
 SHOT_KEYS = {"t0", "t1", "what", "framing", "text", "side"}
 DEFECT_KEYS = {"t0", "t1", "kind", "severity", "seen", "note"}
@@ -44,7 +44,7 @@ lines    校对过的台词，选填。写了就整份替代 clips.json 里这�
          severity：major 选段必须避开；minor 可以用，check 只记一笔。
          kind 取值：
 """ + "\n".join(f"           {k:<9}{v}" for k, v in KINDS.items()),
-"edl": """edl.json：剪辑决定，唯一的计划来源。
+"edl": """edl.json：剪辑决定，唯一的计划来源。示例只为把字段演示一遍，不是推荐的组合；选填字段没有理由就不写。
 
 {"scenes": [
   {"id": "A", "beat": "她又睡过头了", "selects": [
@@ -65,12 +65,11 @@ lines    校对过的台词，选填。写了就整份替代 clips.json 里这�
  "sound": "voice",
  "audio": [{"file": "music/bgm.mp3", "from": "A", "to": "F", "gain": -14, "fade": 1.0, "duck": 8,
             "why": "全片一条 BGM 盖住各条素材自带的音乐"}],
- "look": {"lut": "looks/film.cube", "contrast": 1.06, "saturation": 0.92, "temperature": 6200,
-          "shadows": [-0.04, 0, 0.05], "highlights": [0.04, 0.01, -0.03], "vignette": 0.3, "grain": 6},
+ "look": {"temperature": 7200, "why": "用户要夜戏再冷一点"},
  "subs": {"size": 0.045, "margin": 0.08},
  "titles": [{"text": "片名", "from": "A", "offset": 0.5, "dur": 2.5, "pos": [0.5, 0.42], "size": 0.1, "fade": 0.4,
              "why": "开场镜头稳住之后出片名"}],
- "fade_in": 0.3, "fade_out": 0.8, "lufs": -16}
+ "fade_out": 0.8, "lufs": -16}
 
 scenes   一场一个拍点，按呈现顺序，也就是观众看到的先后，不必是事情发生的先后。beat 必填，观众在这一场必须得到的一件事，一句话。
          场内选段之间硬切。dissolve 是从上一场叠化进本场的秒数，缺省硬切。
@@ -78,7 +77,8 @@ selects  素材选段：clip、in、out（素材内的秒）、why 必填。flip
          色帧：color（white 或 black）加 frames，作闪白或黑场停顿。
          缺镜头：gap 写清要拍什么（景别、主体、动作），dur 是秒数。渲染成灰色占位，edit.py gaps 出补拍单。
          同一素材、同样 flip 和 speed，上一段 out 等于下一段 in，视为一个连续镜头。
-         时长按整数帧：round((out - in) / speed × fps)。
+         in、out 吸附到素材最近的一帧，画面和声音用同一个时间；out 那一帧不进成片。时长按整数帧：round((out - in) / speed × fps)。
+         speed 连同期声一起变速，音高不变。
 变速     ramp 变速曲线，[[素材秒, 倍速], …]，点之间倍速线性过渡，第一个点之前和最后一个点之后保持。
          不和 speed 同用。ramp 段不带同期声，冲击声用音效层补。
          倍速低于 """ + f"{SLOW:g}" + """ 的慢放会放大崩坏：check 报 slow，edit.py inspect 出 6fps 图，看完在 waive.slow 写结论。
@@ -101,23 +101,24 @@ audio    声音层，音乐和音效。file 相对工作区或绝对路径。fro
          所有声音先归到同一响度再叠加，gain 是相对这个基准的增减。音乐垫底常用 -12 到 -18。
 waive    {规则: 原因}，明知违反还要用。可豁免：""" + " ".join(WAIVABLE) + """。
 unused   没用上的素材和原因。每条素材要么在选段里，要么在这里。
-fade_in fade_out lufs  片头片尾淡入淡出秒数、目标响度，缺省 0.3、0.8、-16。
+fade_in fade_out lufs  片头片尾淡入淡出秒数、目标响度，缺省 0、0、-16。
 subs     烧进画面的对白字幕。true 用缺省样式，或写对象：size 字高占画高的比例（缺省 0.045），
-         margin 字幕底边离画面底边的比例（缺省 0.08），color 如 "#FFFFFF"，font 字体文件路径（ttf、otf、woff2），缺省用系统的中文黑体。
+         margin 字幕底边离画面底边的比例（缺省 0.08），color 如 "#FFFFFF"，stroke 黑色描边占字高的比例（缺省 0.07），font 字体文件路径（ttf、otf、woff2），缺省用系统的中文黑体。
          字幕的字和时间取自成片里听得到的台词，跟着剪辑走，不单独写时间。
          用到的素材要先在 log.json 写校对过的 lines，check 报 subs 就是还没校对。一句太长自动折成两行，再长拆成前后两条。
          render 另出 vN.srt，不开 subs 也出。
 titles   标题、片名、落款等文字层。text 必填，可用 \\n 换行。from、to、offset 和声音层同义；dur 是显示秒数，
          写了 dur 就不看 to，都不写就盖满 from 的那一场或那一段。
          pos 文字块中心 [x, y]，取 0 到 1，缺省画面正中。size 字高占画高的比例（缺省 0.08）。
-         fade 两头淡入淡出秒数（缺省 0.3）。color、font 同 subs。
+         fade 两头淡入淡出秒数（缺省 0.3）。color、font、stroke 同 subs，stroke 缺省 0，这时用一层柔和投影托住字。
 focus    选段的字段，[x, y] 取 0 到 1：成片画面里主体的位置。edit.py export 裁别的画幅时以它为中心，
          缺省画面正中。主体不在正中的段都写上，要出别的画幅时才用得到。
 文字靠无头浏览器排版：要装 Chrome、Chromium 或 Edge，路径不在常见位置时写进环境变量 VIDEO_EDIT_BROWSER。
-look     全片统一的调色和质感，在剪完、叠化之后、淡入淡出之前一次作用于整片。各项都可省。
+look     全片统一的调色和质感，在剪完、叠化之后、淡入淡出之前一次作用于整片。缺省不写，画面就是素材原样。
+         why 必填：它解决画面上哪个看得见的问题，或回应用户哪句话。其余各项都可省。
          lut .cube 文件，相对工作区或绝对路径。contrast saturation gamma 缺省 1。
          temperature 色温 K，缺省 6500，低于它偏暖，高于它偏冷。
-         shadows highlights 暗部、亮部的 [r, g, b] 偏移，-1 到 1，分离色调常用 0.03 到 0.08。
-         vignette 暗角 0 到 1，0.2 到 0.4 不易察觉。grain 胶片颗粒 0 到 30，4 到 8 是细颗粒。
+         shadows highlights 暗部、亮部的 [r, g, b] 偏移，-1 到 1，0.03 到 0.08 就看得出。
+         vignette 暗角 0 到 1。grain 胶片颗粒 0 到 30，会给干净的画面加噪点。
          deflicker 逐段压帧间亮度抖动，不跨剪点。
 """}

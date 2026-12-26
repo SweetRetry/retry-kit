@@ -1,7 +1,7 @@
 interface:
   display_name: "Video Edit"
   short_description: "把一批无序视频素材剪成一条成片，或按意见改已有成片"
-  default_prompt: "使用 $video-edit 先粗看全部素材，列拍点、定呈现顺序（顺叙或非线性）、挑备选出粗剪，交给没看过计划的人复述，故事通了再逐帧避开崩坏、调节奏和画面，机械工作交给 scripts/edit.py。"
+  default_prompt: "使用 $video-edit 先粗看全部素材，列拍点、定呈现顺序（顺叙或非线性）、挑备选出粗剪，交给没看过计划的人复述，故事通了再逐帧避开崩坏、定准声画的剪点，机械工作交给 scripts/edit.py。"
 
 policy:
   allow_implicit_invocation: false

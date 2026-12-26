@@ -45,7 +45,8 @@ def cmd_check(a):
     stages["意图"] = ([] if os.path.exists(brief) and len(open(brief).read().strip()) > 40 else ["brief.md 没写"],
                      f"从用户的话、剧本和 prompt 里取，取不到的标成假设，写 {brief}：意图、剧本、角色、声音")
     stages["事实"] = ([f"{c} 没分析" for c in ws.ids if c not in facts] +
-                     [f"{c} 没转写台词" for c in ws.ids if c in facts and facts[c].get("lines") is None],
+                     [f"{c} 没转写台词" for c in ws.ids if c in facts and facts[c].get("lines") is None] +
+                     [f"{c} 没出声音图" for c in ws.ids if c in facts and "sound_sheets" not in facts[c]],
                      "edit.py analyze")
     issues = [x for c in ws.ids if c in facts for x in log_issues(c, log.get(c), facts[c])]
     stages["日志"] = (issues, "看 1fps 触点图，填 log.json（edit.py schema log）")

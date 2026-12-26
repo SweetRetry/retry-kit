@@ -3,9 +3,10 @@
 
   edit.py init <素材目录> --lang ja|zh|en|…|none [--whisper-model P] [--vad-model P]
   edit.py analyze [--clip ID …] [--threshold T] [--stems] [--force]
-                                                           事实层 -> clips.json，补 log.json 骨架。--stems 分离人声和伴奏
+                                                           事实层 -> clips.json 和触点图、声音图，补 log.json 骨架。--stems 分离人声和伴奏
   edit.py sheet <clip|视频> --start S --dur D [--fps 4]      局部逐帧触点图
   edit.py sheet <clip|视频> --at T                           单帧大图
+  edit.py sheet <音频文件>                                   声音图
   edit.py schema [log|edl]                                   日志和 EDL 的字段
   edit.py check                                              逐层检查 -> check.json、edl.md
   edit.py inspect                                            给挨着选段边缘、只粗看过的崩坏出 6fps 局部图

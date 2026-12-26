@@ -1,7 +1,7 @@
 """剪辑规则：逐条检查 edl.json 的选段和素材里的区间（崩坏、黑场、台词、镜头边界）的关系，以及场内色彩匹配。"""
 import math, os, re, statistics
 from common import (BLACK_FRAMES, COARSE_FPS, COARSE_NEAR, COLOR_STEP, EPS, FLICKER, LINE_TAIL, MATCH_GAIN,
-    MATCH_SHIFT, MATCH_STRENGTH, SLIVER, SLOW, SOUNDS, frames_of, is_num, lines_of, min_speed, out_at, resolve)
+    MATCH_SHIFT, MATCH_STRENGTH, SLIVER, SLOW, SOUNDS, frame_rate, frames_of, is_num, lines_of, min_speed, out_at, resolve, to_frame)
 from schema import (DEFECT_KEYS, EDL_KEYS, KINDS, LAYER_KEYS, LINE_KEYS, LOOK_KEYS, SCENE_KEYS, SELECT_KEYS, SEVERITY,
     SHOT_KEYS, SUBS_KEYS, TITLE_KEYS, WAIVABLE)
 
@@ -158,7 +158,7 @@ def subs_of(edl):
 
 def style_issues(x, base):
     out = []
-    for k, lo, hi in (("size", 0.02, 0.3), ("margin", 0, 0.5), ("fade", 0, 5)):
+    for k, lo, hi in (("size", 0.02, 0.3), ("margin", 0, 0.5), ("fade", 0, 5), ("stroke", 0, 0.2)):
         if k in x and not (is_num(x[k]) and lo <= x[k] <= hi):
             out.append(f"{k} 要在 {lo} 到 {hi} 之间")
     if "color" in x and not (isinstance(x["color"], str) and re.fullmatch(r"#[0-9a-fA-F]{6}", x["color"])):
@@ -238,8 +238,11 @@ def check_edl(edl, facts, log, ids, T, base="."):
                          "match": ref})
     if not flat:
         add("format", "edl", "没有任何选段")
-    for msg in look_issues(edl.get("look") or {}, base):
+    look = edl.get("look") or {}
+    for msg in look_issues(look, base):
         add("format", "look", msg)
+    if look and isinstance(look, dict) and not look.get("why"):
+        add("why", "look", "没写 why：它解决画面上哪个看得见的问题，或回应用户哪句话。说不出就删掉 look")
     unproofed, subs = set(), edl.get("subs")
     if isinstance(subs, dict):
         for msg in [f"未知字段 {k}" for k in set(subs) - SUBS_KEYS] + style_issues(subs, base):
@@ -276,13 +279,15 @@ def check_edl(edl, facts, log, ids, T, base="."):
         t0, t1, sp = s.get("in"), s.get("out"), s.get("speed", 1.0)
         if cid not in ids or f is None:
             add("bounds", at, f"未知或没分析的素材 {cid!r}")
-        elif not is_num(t0, t1, sp) or sp <= 0 or not 0 <= t0 < t1 <= f["duration"] + 0.01:
-            add("bounds", at, f"{cid} 区间 {t0}-{t1} 不在 0-{f['duration']} 内，或 speed 不是正数")
+        elif not is_num(t0, t1, sp) or sp <= 0 or not 0 <= t0 < t1 <= f["duration"] + 0.01 or to_frame(f, t0) == to_frame(f, t1):
+            add("bounds", at, f"{cid} 区间 {t0}-{t1} 不在 0-{f['duration']} 内、不足一帧，或 speed 不是正数")
         elif fx := select_fx_issues(s):
             for msg in fx:
                 add("format", at, msg)
         else:
             it["ok"] = True
+            t0, t1 = max(0.0, to_frame(f, t0)), to_frame(f, t1)
+            s = it["sel"] = {**s, "in": t0, "out": t1}
             snd, lead, lag = sound_of(s, edl), s.get("lead", 0.0), s.get("lag", 0.0)
             if snd not in SOUNDS:
                 add("format", at, f"sound={snd!r}，可选 {' '.join(SOUNDS)}")
@@ -302,6 +307,9 @@ def check_edl(edl, facts, log, ids, T, base="."):
                 and not sa.get("ramp") and not sb.get("ramp")
                 and bool(sa.get("flip")) == bool(sb.get("flip")) and sa.get("speed", 1.0) == sb.get("speed", 1.0))
 
+    def speaks(it):
+        return sound_of(it["sel"], edl) in ("mix", "voice")
+
     for n, it in enumerate(flat):
         s, at = it["sel"], it["at"]
         if not it["ok"] or "clip" not in s:
@@ -311,27 +319,29 @@ def check_edl(edl, facts, log, ids, T, base="."):
         head = None if n > 0 and joined(flat[n - 1], it) else t0
         tail = None if n + 1 < len(flat) and joined(it, flat[n + 1]) else t1
         shots = [x for x in e.get("shots") or [] if isinstance(x, dict) and is_num(x.get("t0"))]
-        bounds = [x["t0"] for x in shots[1:]] if shots else [c["t"] for c in f["cuts"]]
+        bounds = [to_frame(f, b) for b in ([x["t0"] for x in shots[1:]] if shots else [c["t"] for c in f["cuts"]])]
         lines = lines_of(f, e)
         if subs_of(edl) is not None and sound_of(s, edl) in ("mix", "voice") and "lines" not in e and cid not in unproofed \
                 and any(l["t0"] < t1 and l["t1"] > t0 for l in lines):
             unproofed.add(cid)
             add("subs", at, f"{cid} 的台词还是机器转写，字不可信，不能直接烧成字幕。在 log.json 给它写校对过的 lines")
-        defects = [d for d in e.get("defects") or [] if not defect_issue(d, f["duration"])]
+        defects = [{**d, "t0": to_frame(f, d["t0"]), "t1": to_frame(f, d["t1"])}
+                   for d in e.get("defects") or [] if not defect_issue(d, f["duration"])]
         first = len(found)
-        avoid = [(b0, b1) for b0, b1 in f.get("black", []) if min(t1, b1) - max(t0, b0) >= (BLACK_FRAMES - 0.5) / fps]
+        avoid = [(to_frame(f, b0), to_frame(f, b1)) for b0, b1 in f.get("black", []) if min(t1, b1) - max(t0, b0) >= (BLACK_FRAMES - 0.5) / fps]
         for b0, b1 in avoid:
             add("black", at, f"{cid} {t0}-{t1} 含黑场 [{b0}-{b1}] {min(t1, b1) - max(t0, b0):.2f}s", s)
         lead, lag = s.get("lead", 0.0), s.get("lag", 0.0)
-        a_head = None if head is None else round(t0 - lead * sp, 3)   # 声音的入出点
-        a_tail = None if tail is None else round(t1 + lag * sp, 3)
-        for l in lines if sound_of(s, edl) in ("mix", "voice") else []:
+        half = 0.5 / frame_rate(f) + 0.001
+        a_head = None if head is None and speaks(flat[n - 1]) else round(t0 - lead * sp, 3)   # 声音的入出点
+        a_tail = None if tail is None and speaks(flat[n + 1]) else round(t1 + lag * sp, 3)
+        for l in lines if speaks(it) else []:
             span = f"「{l['text']}」[{l['t0']:.2f}-{l['t1']:.2f}]"
             if a_head is not None and l["t0"] + 0.05 < a_head < l["t1"]:
                 add("line", at, f"{cid} 声音入点 {a_head} 切进台词{span}。整句包住要 in ≤ {l['t0']:.2f}，"
                     f"或 lead ≥ {(t0 - l['t0']) / sp:.2f}（J-cut）", s)
-            if a_tail is not None and l["t0"] + 0.05 < a_tail < l["t1"] + LINE_TAIL - EPS:
-                add("line", at, f"{cid} 声音出点 {a_tail} 切断台词{span}。整句包住要 out ≥ {l['t1'] + LINE_TAIL:.2f}，"
+            if a_tail is not None and l["t0"] + 0.05 < a_tail < l["t1"] + LINE_TAIL - half:   # 出点吸附到帧，最多早半帧
+                add("line", at, f"{cid} 声音出点 {a_tail} 切断台词{span}。整句包住要 out ≥ {to_frame(f, l['t1'] + LINE_TAIL, up=True):.2f}，"
                     f"或 lag ≥ {(l['t1'] + LINE_TAIL - t1) / sp:.2f}（L-cut）", s)
         for b in bounds:
             if t0 < b < t1 and head is not None and out_at(s, b) < SLIVER:
@@ -349,7 +359,7 @@ def check_edl(edl, facts, log, ids, T, base="."):
         if not (edl.get("look") or {}).get("deflicker") and f.get("flicker"):
             jit = statistics.median(f["flicker"][int(t0):max(int(t0) + 1, math.ceil(t1))] or [0])
             if jit > FLICKER:
-                notes.append(f"{at} {cid} {t0}-{t1} 亮度逐帧抖动 {jit:.1f}（>{FLICKER:g}），考虑 look.deflicker")
+                notes.append(f"{at} {cid} {t0}-{t1} 亮度逐帧抖动 {jit:.1f}（>{FLICKER:g}），也可能是快速运动。逐帧看，真是闪烁才开 look.deflicker")
         for d in defects:
             span = f"{d['kind']} [{d['t0']}-{d['t1']}]"
             if d["t0"] < t1 and d["t1"] > t0:
@@ -372,7 +382,7 @@ def check_edl(edl, facts, log, ids, T, base="."):
         mine = [x for x in found[first:] if x["rule"] in ("line", "sliver", "defect", "nudity", "black") and not x.get("waived")]
         if mine:
             r = clean_range(t0, t1, sorted(avoid), lines, bounds, (t1 - t0) / out_at(s, t1), head is None, tail is None, f["duration"])
-            fix = f"建议 in={math.ceil(r[0] * 100 - 1e-6) / 100} out={math.ceil(r[1] * 100 - 1e-6) / 100}" if r else "这段里没有干净的区间，换一段"
+            fix = f"建议 in={to_frame(f, r[0], up=True)} out={to_frame(f, r[1], up=True)}" if r else "这段里没有干净的区间，换一段"
             for x in mine:
                 x["fix"] = fix
 

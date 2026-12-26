@@ -1,7 +1,7 @@
 """init 和 analyze：扫描素材、切点候选、黑场、静音、台词、人声分离、色彩和闪烁统计；sheet 出局部触点图。"""
 import math, os, re, shutil, statistics
 from common import (COLOR_STEP, ENV_STEP, SCENE_MIN_GAP, SEPARATOR, SILENCE_DB, SILENCE_MIN, STAT_W, VIDEO_EXT, Ws,
-    decode16k, die, grab, grid_note, integrated_lufs, jdump, jload, make_sheets, probe, run)
+    audio_duration, decode16k, die, grab, grid_note, integrated_lufs, jdump, jload, make_sheets, probe, run, sound_note, sound_sheets)
 
 def clip_ids(stems):
     pre = os.path.commonprefix(stems)
@@ -153,6 +153,10 @@ def analyze_clip(ws, cid, threshold):
         f[name] = f"frames/{cid}_{name}.jpg"
     return f
 
+def sound_facts(ws, cid, f):
+    files = sound_sheets(ws.src(cid), ws.p("sheets", f"{cid}_sound"), f["duration"]) if f["audio"] else []
+    return {"sound_sheets": [os.path.relpath(x, ws.dir) for x in files]}
+
 def separate(ws, cid):
     """把素材音轨分成人声 voice 和伴奏 bed 两路，返回 facts 里的 stems。"""
     cmd = ws.project.get("separator") or SEPARATOR
@@ -202,6 +206,8 @@ def cmd_analyze(a):
         f = facts[cid]
         if "color" not in f:   # 早期版本分析过的素材补上色彩和闪烁统计
             f.update(pixel_stats(ws.src(cid), f))
+        if "sound_sheets" not in f:
+            f.update(sound_facts(ws, cid, f))
         if f["lines"] is None:
             f["lines"] = transcribe(ws, cid) if ws.project["lang"] != "none" and f["audio"] else []
         if a.stems and f["audio"] and (a.force or not f.get("stems")):
@@ -215,6 +221,7 @@ def cmd_analyze(a):
     seed_log(ws, facts)
     print(f"写入 {ws.p('clips.json')}，日志骨架 {ws.p('log.json')}")
     print("1fps 触点图在 clips.json 的 sheets，" + grid_note(0, 1, *next(iter(facts.values()))["sheet_grid"]))
+    print("声音图在 sound_sheets，" + sound_note())
 
 def cmd_sheet(a):
     ws = Ws(a.work)
@@ -224,6 +231,10 @@ def cmd_sheet(a):
         path, name = os.path.abspath(a.target), os.path.splitext(os.path.basename(a.target))[0]
     else:
         die(f"{a.target} 既不是素材 id 也不是文件")
+    if not path.lower().endswith(VIDEO_EXT):
+        print("\n".join(sound_sheets(path, ws.p("sheets", "fine", f"{name}_sound"), audio_duration(path))))
+        print(sound_note())
+        return
     if a.at is not None:
         out = ws.p("sheets", "fine", f"{name}@{a.at:g}.jpg")
         grab(path, a.at, out, a.width or 1280)
